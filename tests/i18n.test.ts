@@ -22,6 +22,9 @@ describe('language preferences and resources', () => {
     expect(getLocale()).toBe('en')
     expect(locales).toHaveLength(9)
     expect(isLocale('unknown')).toBe(false)
+    expect(t('跳过')).toBe('Skip')
+    expect(t('保留')).toBe('Keep')
+    expect(t('保留数量')).toBe('Kept')
     expect(Object.keys(languageNames)).toEqual([...locales])
     for (const locale of locales) {
       setLocale(locale)

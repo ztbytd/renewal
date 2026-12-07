@@ -58,7 +58,7 @@ export function ChangeSummary({
         <button className="change-item" key={r.id} onClick={() => onOpen(r.id)}>
           <span>
             <strong>{r.name}</strong>
-            <small>{t(r.kind)}</small>
+            <small>{r.kind === '新增订阅' ? t('新增订阅记录') : t(r.kind)}</small>
           </span>
           <span>{money(r.amount)}</span>
         </button>

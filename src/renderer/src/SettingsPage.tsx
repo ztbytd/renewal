@@ -1028,7 +1028,7 @@ export function SettingsPage({
                 <strong>{preview.overwritten}</strong>
               </span>
               <span>
-                {restoreMode === 'replace' ? t('移除') : t('保留')}
+                {restoreMode === 'replace' ? t('移除') : t('保留数量')}
                 <strong>{preview.retained}</strong>
               </span>
             </div>

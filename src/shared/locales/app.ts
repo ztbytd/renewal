@@ -1,4 +1,4 @@
-/** UI translations: English, Traditional Chinese, Japanese, Korean, German, French, Spanish, Portuguese. */
+/** English, Traditional Chinese, Japanese, Korean, German, French, Spanish, Portuguese. */
 export const appMessages: Record<string, readonly string[]> = {
   '返回{page}': [
     'Back to {page}',
@@ -4062,5 +4062,15 @@ export const appMessages: Record<string, readonly string[]> = {
     'Voir toutes les variations',
     'Ver todos los cambios',
     'Ver todas as mudanças'
+  ],
+  新增订阅记录: [
+    'New subscription',
+    '新增訂閱記錄',
+    '新しいサブスクリプション',
+    '새 구독',
+    'Neues Abo',
+    'Nouvel abonnement',
+    'Nueva suscripción',
+    'Nova assinatura'
   ]
 }

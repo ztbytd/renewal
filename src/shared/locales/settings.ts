@@ -1605,7 +1605,6 @@ export const settingsMessages: Record<string, readonly string[]> = {
     'Substituídos'
   ],
   移除: ['Removed', '移除', '削除', '제거', 'Entfernt', 'Supprimés', 'Eliminados', 'Removidos'],
-  保留: ['Kept', '保留', '保持', '유지', 'Beibehalten', 'Conservés', 'Conservados', 'Mantidos'],
   '备份之外的订阅及其账单会移除，预算和导入记录恢复到备份状态。': [
     'Subscriptions and bills outside the backup are removed. Budgets and import records return to the backup state.',
     '備份以外的訂閱與帳單會移除；預算和匯入記錄還原至備份狀態。',
@@ -4352,16 +4351,6 @@ export const settingsMessages: Record<string, readonly string[]> = {
     'Usar tipos de referencia al importar',
     'Usar taxas de referência na importação'
   ],
-  跳过: [
-    'Skipped',
-    '跳過',
-    'スキップ',
-    '건너뜀',
-    'Übersprungen',
-    'Ignorés',
-    'Omitidos',
-    'Ignorados'
-  ],
   待处理: [
     'Pending',
     '待處理',
@@ -4641,5 +4630,15 @@ export const settingsMessages: Record<string, readonly string[]> = {
     'Aucune copie de récupération utilisable. Conservez les fichiers existants et examinez le diagnostic.',
     'No hay copias de recuperación utilizables. Conserva los archivos existentes y revisa el diagnóstico.',
     'Nenhuma cópia de recuperação utilizável. Guarde os arquivos existentes e examine o diagnóstico.'
+  ],
+  保留数量: [
+    'Kept',
+    '保留數量',
+    '保持',
+    '유지',
+    'Beibehalten',
+    'Conservés',
+    'Conservados',
+    'Mantidos'
   ]
 }

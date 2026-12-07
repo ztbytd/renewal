@@ -801,7 +801,7 @@ export function CsvImportWizard({
                 <strong>{preview.updated}</strong>
               </span>
               <span>
-                {t('跳过')}
+                {t('已跳过')}
                 <strong>{preview.skipped}</strong>
               </span>
               <span className={preview.errors ? 'csv-error' : ''}>
