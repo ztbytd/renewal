@@ -1,3 +1,4 @@
+import { localeTag } from './i18n'
 import type { Bill, Currency, Subscription } from './model'
 import { categories } from './model'
 import type { BillRecord, Price } from './ledger-model'
@@ -75,6 +76,6 @@ export function calendarBills(
     .sort(
       (a, b) =>
         a.due.localeCompare(b.due) ||
-        a.subscription.name.localeCompare(b.subscription.name, 'zh-CN')
+        a.subscription.name.localeCompare(b.subscription.name, localeTag())
     )
 }

@@ -1,3 +1,4 @@
+import { locales, messages, t } from './i18n'
 import { fieldLabels, subscriptionFields, billFields } from './csv-model'
 import type { CsvField, CsvKind, CsvExport } from './csv-model'
 import type { Subscription } from './model'
@@ -124,7 +125,9 @@ export function autoMapping(headers: string[], kind: CsvKind): Partial<Record<Cs
     result: Partial<Record<CsvField, number>> = {}
   for (const f of fields) {
     const index = headers.findIndex((h) =>
-      [fieldLabels[f], ...(aliases[f] ?? [])].some((a) => normalize(h) === normalize(a))
+      [fieldLabels[f], ...(messages[fieldLabels[f]] ?? []), ...(aliases[f] ?? [])].some(
+        (a) => normalize(h) === normalize(a)
+      )
     )
     if (index >= 0) result[f] = index
   }
@@ -176,7 +179,7 @@ export function exportCsv(
     rows.push(
       input.kind === 'subscriptions'
         ? {
-            name: '示例订阅',
+            name: t('示例订阅'),
             amount: '19.99',
             currency: 'CNY',
             category: '效率工具',
@@ -187,7 +190,7 @@ export function exportCsv(
             autoRenew: 'true'
           }
         : {
-            name: '请填写已有订阅名称',
+            name: t('请填写已有订阅名称'),
             due: '2026-10-19',
             amount: '19.99',
             currency: 'CNY',
@@ -240,7 +243,7 @@ export function exportCsv(
     }
   }
   return serializeCsv([
-    fields.map((f) => fieldLabels[f]),
+    fields.map((f) => t(fieldLabels[f])),
     ...rows.map((row) => fields.map((f) => row[f] ?? ''))
   ])
 }

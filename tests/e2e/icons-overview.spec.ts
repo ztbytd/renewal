@@ -1,4 +1,5 @@
-import { test, expect, _electron as electron } from '@playwright/test'
+import { test, expect } from '@playwright/test'
+import { electron } from './language-fixture'
 import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
@@ -90,7 +91,7 @@ test('icons persist in backups and overview explains renewal status', async ({},
     await go('我的订阅')
     const row = page.getByRole('button', { name: '查看 Chatgpt-pro 详情', exact: true })
     await expect(row.locator('.row-title .badge')).toHaveText('续费已关闭')
-    await expect(row.locator('.row-price')).toHaveText('US$100.00/ 月')
+    await expect(row.locator('.row-price')).toHaveText('US$100.00 · 每月')
     await page.screenshot({
       path: testInfo.outputPath('subscription-list.png'),
       animations: 'disabled'
@@ -116,7 +117,7 @@ test('icons persist in backups and overview explains renewal status', async ({},
     await page.getByRole('button', { name: '移除图标', exact: true }).click()
     await page.getByRole('button', { name: '保存修改', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Chatgpt-pro', exact: true })).toBeVisible()
-    await expect(page.getByRole('img')).toHaveCount(0)
+    await expect(page.getByRole('img', { name: 'Chatgpt-pro图标', exact: true })).toHaveCount(0)
     await app.evaluate(({ dialog }, file) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] })
       dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false })

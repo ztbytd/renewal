@@ -1,4 +1,7 @@
 export const channels = {
+  language: 'language:get',
+  setLanguage: 'language:set',
+  languageChanged: 'language:changed',
   openLicenses: 'application:licenses',
   decisionSave: 'decisions:save',
   usageRecord: 'usage:record',

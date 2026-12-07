@@ -1,3 +1,5 @@
+import { t, translateMessage } from '../../shared/i18n'
+import { useI18n } from './i18n'
 import { useEffect, useState } from 'react'
 import { Button, Input, Modal, Switch, Tag } from 'antd'
 import { LockKeyhole, ShieldCheck } from 'lucide-react'
@@ -5,6 +7,7 @@ import type { SecurityAction, SecurityOptions, SecurityStatus } from '../../shar
 import { securityOptionsSchema } from '../../shared/vault-model'
 import { HelpTip, SelectField } from './controls'
 export function SecuritySettings() {
+  useI18n()
   const [state, setState] = useState<SecurityStatus | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
@@ -40,7 +43,7 @@ export function SecuritySettings() {
     try {
       await work()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '安全设置失败。')
+      setError(e instanceof Error ? e.message : t('安全设置失败。'))
     } finally {
       setBusy(false)
     }
@@ -76,27 +79,29 @@ export function SecuritySettings() {
         <div className="panel-head">
           <div className="panel-title">
             <ShieldCheck size={18} />
-            <h2>本地账本加密</h2>
-            <HelpTip label="本地账本加密">
-              加密保护数据库、关联日志和新恢复副本。保护文件被复制后的内容；解锁运行期间，应用仍需在内存中使用数据。
+            <h2>{t('本地账本加密')}</h2>
+            <HelpTip label={t('本地账本加密')}>
+              {t(
+                '加密保护数据库、关联日志和新恢复副本。保护文件被复制后的内容；解锁运行期间，应用仍需在内存中使用数据。'
+              )}
             </HelpTip>
           </div>
           <Tag color={state?.enabled ? 'green' : 'default'}>
-            {state?.enabled ? '已加密' : '未开启'}
+            {state?.enabled ? t('已加密') : t('未开启')}
           </Tag>
         </div>
         {error && (
           <div className="error-banner" role="alert">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         <p className="footnote">
-          启用后设置解锁密码并保存恢复密钥。密码与恢复密钥均丢失时，需从其他备份或设备恢复。
+          {t('启用后设置解锁密码并保存恢复密钥。密码与恢复密钥均丢失时，需从其他备份或设备恢复。')}
         </p>
         <div className="backup-actions">
           {!state?.enabled ? (
             <Button type="primary" onClick={() => open('enable')}>
-              启用本地加密
+              {t('启用本地加密')}
             </Button>
           ) : (
             <>
@@ -105,65 +110,68 @@ export function SecuritySettings() {
                 disabled={busy}
                 onClick={() => void run(() => action({ action: 'lock' }))}
               >
-                立即锁定
+                {t('立即锁定')}
               </Button>
-              <Button onClick={() => open('password')}>修改解锁密码</Button>
-              <Button onClick={() => open('recovery')}>更换恢复密钥</Button>
-              <Button onClick={() => open('rekey')}>更换数据密钥</Button>
+              <Button onClick={() => open('password')}>{t('修改解锁密码')}</Button>
+              <Button onClick={() => open('recovery')}>{t('更换恢复密钥')}</Button>
+              <Button onClick={() => open('rekey')}>{t('更换数据密钥')}</Button>
             </>
           )}
         </div>
         {state?.enabled && (
           <>
             <div className="setting-row">
-              <span>空闲自动锁定</span>
+              <span>{t('空闲自动锁定')}</span>
               <SelectField
-                label="空闲自动锁定"
+                label={t('空闲自动锁定')}
                 value={String(options.idleMinutes)}
                 onChange={(v) =>
                   saveOption({ idleMinutes: Number(v) as SecurityOptions['idleMinutes'] })
                 }
                 options={[
-                  { value: '0', label: '关闭' },
-                  ...[5, 15, 30, 60].map((n) => ({ value: String(n), label: `${n} 分钟` }))
+                  { value: '0', label: t('关闭') },
+                  ...[5, 15, 30, 60].map((n) => ({
+                    value: String(n),
+                    label: t('{value0} 分钟', { value0: n })
+                  }))
                 ]}
               />
             </div>
             {row(
-              '系统锁屏时锁定',
-              '解锁后恢复同步和提醒。',
+              t('系统锁屏时锁定'),
+              t('解锁后恢复同步和提醒。'),
               <Switch
-                aria-label="系统锁屏时锁定"
+                aria-label={t('系统锁屏时锁定')}
                 checked={options.lockOnScreen}
                 disabled={busy}
                 onChange={(v) => saveOption({ lockOnScreen: v })}
               />
             )}
             {row(
-              '电脑休眠时锁定',
-              '锁定期间暂停账本任务。',
+              t('电脑休眠时锁定'),
+              t('锁定期间暂停账本任务。'),
               <Switch
-                aria-label="电脑休眠时锁定"
+                aria-label={t('电脑休眠时锁定')}
                 checked={options.lockOnSuspend}
                 disabled={busy}
                 onChange={(v) => saveOption({ lockOnSuspend: v })}
               />
             )}
             {row(
-              '通知显示名称和金额',
-              '关闭后只提示有待处理事项。',
+              t('通知显示名称和金额'),
+              t('关闭后只提示有待处理事项。'),
               <Switch
-                aria-label="通知显示名称和金额"
+                aria-label={t('通知显示名称和金额')}
                 checked={options.showNotificationDetails}
                 disabled={busy}
                 onChange={(v) => saveOption({ showNotificationDetails: v })}
               />
             )}
             {row(
-              '在此 Windows 账户记住解锁信息',
-              '开启后重启可自动解锁；保护范围是当前系统账户。',
+              t('在此 Windows 账户记住解锁信息'),
+              t('开启后重启可自动解锁；保护范围是当前系统账户。'),
               <Switch
-                aria-label="记住解锁信息"
+                aria-label={t('记住解锁信息')}
                 checked={options.remember}
                 disabled={busy}
                 onChange={(v) => (v ? open('password') : saveOption({ remember: false }))}
@@ -175,9 +183,11 @@ export function SecuritySettings() {
       {state?.enabled && (
         <section className="panel">
           <div className="panel-head">
-            <h2>历史明文备份</h2>
-            <HelpTip label="历史明文备份">
-              只检查应用管理的备份目录。复制到其他目录或网盘的旧文件需自行处理；普通删除不保证物理擦除。
+            <h2>{t('历史明文备份')}</h2>
+            <HelpTip label={t('历史明文备份')}>
+              {t(
+                '只检查应用管理的备份目录。复制到其他目录或网盘的旧文件需自行处理；普通删除不保证物理擦除。'
+              )}
             </HelpTip>
           </div>
           <div className="backup-actions">
@@ -185,7 +195,7 @@ export function SecuritySettings() {
               disabled={busy}
               onClick={() => void run(() => action({ action: 'legacy', operation: 'list' }))}
             >
-              检查旧明文备份
+              {t('检查旧明文备份')}
             </Button>
             <Button
               disabled={busy || !legacy.length}
@@ -196,7 +206,7 @@ export function SecuritySettings() {
                 })
               }
             >
-              转换并移除明文
+              {t('转换并移除明文')}
             </Button>
             <Button
               danger
@@ -208,7 +218,7 @@ export function SecuritySettings() {
                 })
               }
             >
-              删除旧明文备份
+              {t('删除旧明文备份')}
             </Button>
           </div>
           {legacy.map((v) => (
@@ -222,12 +232,12 @@ export function SecuritySettings() {
       <Modal
         title={
           mode === 'enable'
-            ? '启用本地加密'
+            ? t('启用本地加密')
             : mode === 'password'
-              ? '修改解锁密码'
+              ? t('修改解锁密码')
               : mode === 'rekey'
-                ? '更换数据密钥'
-                : '更换恢复密钥'
+                ? t('更换数据密钥')
+                : t('更换恢复密钥')
         }
         open={mode !== null}
         onCancel={() => {
@@ -244,14 +254,14 @@ export function SecuritySettings() {
       >
         {error && (
           <div role="alert" className="error-banner">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         {recovery ? (
           <>
-            <p>请将恢复密钥保存在可信位置。输入最后 8 位确认保存。</p>
+            <p>{t('请将恢复密钥保存在可信位置。输入最后 8 位确认保存。')}</p>
             <Input.TextArea
-              aria-label="恢复密钥"
+              aria-label={t('恢复密钥')}
               className="recovery-key"
               readOnly
               value={recovery}
@@ -261,20 +271,20 @@ export function SecuritySettings() {
               <Button
                 onClick={() => void run(() => action({ action: 'saveRecovery', key: recovery }))}
               >
-                另存恢复密钥
+                {t('另存恢复密钥')}
               </Button>
             </div>
             {mode === 'enable' && prepared ? (
               <>
                 <Input
-                  aria-label="恢复密钥最后八位"
-                  placeholder="最后 8 位"
+                  aria-label={t('恢复密钥最后八位')}
+                  placeholder={t('最后 8 位')}
                   value={confirmation}
                   onChange={(e) => setConfirmation(e.target.value)}
                 />
                 <Button
                   type="primary"
-                  aria-label="确认启用加密"
+                  aria-label={t('确认启用加密')}
                   loading={busy}
                   disabled={confirmation.trim().toUpperCase() !== recovery.slice(-8)}
                   onClick={() =>
@@ -286,7 +296,7 @@ export function SecuritySettings() {
                     })
                   }
                 >
-                  确认并加密账本
+                  {t('确认并加密账本')}
                 </Button>
               </>
             ) : (
@@ -297,7 +307,7 @@ export function SecuritySettings() {
                   setMode(null)
                 }}
               >
-                已妥善保存
+                {t('已妥善保存')}
               </Button>
             )}
           </>
@@ -305,9 +315,9 @@ export function SecuritySettings() {
           <div className="secure-form">
             {mode !== 'enable' && (
               <label>
-                <span>{mode === 'password' ? '当前密码或恢复密钥' : '当前解锁密码'}</span>
+                <span>{mode === 'password' ? t('当前密码或恢复密钥') : t('当前解锁密码')}</span>
                 <Input.Password
-                  aria-label="当前解锁密码"
+                  aria-label={t('当前解锁密码')}
                   autoComplete="off"
                   value={current}
                   onChange={(e) => setCurrent(e.target.value)}
@@ -318,9 +328,9 @@ export function SecuritySettings() {
             {(mode === 'enable' || mode === 'password') && (
               <>
                 <label>
-                  <span>新解锁密码</span>
+                  <span>{t('新解锁密码')}</span>
                   <Input.Password
-                    aria-label="新解锁密码"
+                    aria-label={t('新解锁密码')}
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -328,9 +338,9 @@ export function SecuritySettings() {
                   />
                 </label>
                 <label>
-                  <span>再次输入密码</span>
+                  <span>{t('再次输入密码')}</span>
                   <Input.Password
-                    aria-label="再次输入解锁密码"
+                    aria-label={t('再次输入解锁密码')}
                     autoComplete="new-password"
                     value={repeat}
                     onChange={(e) => setRepeat(e.target.value)}
@@ -338,12 +348,12 @@ export function SecuritySettings() {
                   />
                 </label>
                 <p className="footnote">
-                  至少 12 个字符。已有备份密码保持独立；未配置时会用此密码启用加密备份。
+                  {t('至少 12 个字符。已有备份密码保持独立；未配置时会用此密码启用加密备份。')}
                 </p>
                 <div className="setting-row">
-                  <span>记住此设备解锁信息</span>
+                  <span>{t('记住此设备解锁信息')}</span>
                   <Switch
-                    aria-label="配置时记住解锁信息"
+                    aria-label={t('配置时记住解锁信息')}
                     checked={options.remember}
                     onChange={(v) => setOptions((o) => ({ ...o, remember: v }))}
                   />
@@ -352,20 +362,20 @@ export function SecuritySettings() {
             )}
             {mode === 'rekey' && (
               <p className="footnote">
-                重新加密本地账本，并生成新的恢复密钥。请先确认当前备份可用。
+                {t('重新加密本地账本，并生成新的恢复密钥。请先确认当前备份可用。')}
               </p>
             )}
             <Button
               type="primary"
               loading={busy}
-              aria-label="提交安全设置"
+              aria-label={t('提交安全设置')}
               onClick={() =>
                 void run(async () => {
                   if (
                     (mode === 'enable' || mode === 'password') &&
                     (password.length < 12 || password !== repeat)
                   )
-                    throw new Error('请输入至少 12 个字符，且两次密码须一致。')
+                    throw new Error(t('请输入至少 12 个字符，且两次密码须一致。'))
                   if (mode === 'enable') {
                     await action({ action: 'prepare', password, options })
                     setPrepared(true)
@@ -380,7 +390,7 @@ export function SecuritySettings() {
                 })
               }
             >
-              {mode === 'enable' ? '生成恢复密钥' : '确认修改'}
+              {mode === 'enable' ? t('生成恢复密钥') : t('确认修改')}
             </Button>
           </div>
         )}
@@ -390,6 +400,7 @@ export function SecuritySettings() {
 }
 
 export function UnlockPage({ onUnlocked }: { onUnlocked: () => void }) {
+  useI18n()
   const [password, setPassword] = useState(''),
     [recovery, setRecovery] = useState(false),
     [error, setError] = useState(''),
@@ -404,7 +415,7 @@ export function UnlockPage({ onUnlocked }: { onUnlocked: () => void }) {
       setPassword('')
       onUnlocked()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '解锁失败。')
+      setError(e instanceof Error ? e.message : t('解锁失败。'))
     } finally {
       setBusy(false)
     }
@@ -417,11 +428,11 @@ export function UnlockPage({ onUnlocked }: { onUnlocked: () => void }) {
           <span className="unlock-symbol">
             <LockKeyhole size={28} />
           </span>
-          <h1>解锁 Renewal</h1>
-          <p>账本已加密，解锁后继续使用。</p>
+          <h1>{t('解锁 Renewal')}</h1>
+          <p>{t('账本已加密，解锁后继续使用。')}</p>
           {error && (
             <div role="alert" className="error-banner">
-              {error}
+              {translateMessage(error)}
             </div>
           )}
           <form
@@ -431,8 +442,8 @@ export function UnlockPage({ onUnlocked }: { onUnlocked: () => void }) {
             }}
           >
             <Input.Password
-              aria-label={recovery ? '输入恢复密钥' : '输入解锁密码'}
-              placeholder={recovery ? '恢复密钥' : '解锁密码'}
+              aria-label={recovery ? t('输入恢复密钥') : t('输入解锁密码')}
+              placeholder={recovery ? t('恢复密钥') : t('解锁密码')}
               value={password}
               maxLength={256}
               autoComplete="off"
@@ -442,11 +453,11 @@ export function UnlockPage({ onUnlocked }: { onUnlocked: () => void }) {
             <Button
               type="primary"
               htmlType="submit"
-              aria-label="解锁账本"
+              aria-label={t('解锁账本')}
               loading={busy}
               disabled={!password}
             >
-              解锁账本
+              {t('解锁账本')}
             </Button>
           </form>
           <Button
@@ -457,9 +468,9 @@ export function UnlockPage({ onUnlocked }: { onUnlocked: () => void }) {
               setError('')
             }}
           >
-            {recovery ? '使用密码解锁' : '使用恢复密钥'}
+            {recovery ? t('使用密码解锁') : t('使用恢复密钥')}
           </Button>
-          <small>锁定期间暂停账本同步、备份与扣款提醒。</small>
+          <small>{t('锁定期间暂停账本同步、备份与扣款提醒。')}</small>
         </section>
       </main>
     </>

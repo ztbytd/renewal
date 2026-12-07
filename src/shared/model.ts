@@ -260,6 +260,9 @@ export type Snapshot = {
 }
 
 export interface DesktopApi {
+  language(): Promise<Result<import('./i18n').Locale>>
+  setLanguage(locale: import('./i18n').Locale): Promise<Result<import('./i18n').Locale>>
+  onLanguageChanged(listener: (locale: import('./i18n').Locale) => void): () => void
   openLicenses(): Promise<Result<void>>
   decisionSave(
     input: import('./decision-model').DecisionInput

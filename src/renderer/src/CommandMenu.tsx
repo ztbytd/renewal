@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Input, Modal } from 'antd'
 import type { InputRef } from 'antd'
@@ -34,14 +35,14 @@ export function CommandMenu({
     ...subscriptions.map((s) => ({
       id: s.id,
       title: s.name,
-      subtitle: s.category,
+      subtitle: t(s.category),
       action: () => onOpen(s.id)
     })),
-    { id: 'new', title: '新增订阅', subtitle: '操作', action: onNew },
+    { id: 'new', title: t('新增订阅'), subtitle: t('操作'), action: onNew },
     ...(['overview', 'list', 'calendar', 'analysis', 'settings'] as const).map((page, i) => ({
       id: page,
-      title: ['总览', '我的订阅', '扣款日历', '支出分析', '设置与备份'][i],
-      subtitle: '页面',
+      title: [t('总览'), t('我的订阅'), t('扣款日历'), t('支出分析'), t('设置与备份')][i],
+      subtitle: t('页面'),
       action: () => onPage(page)
     }))
   ]
@@ -55,7 +56,7 @@ export function CommandMenu({
     <>
       <button
         className="command-trigger"
-        aria-label="全局搜索 Ctrl+K"
+        aria-label={t('全局搜索 Ctrl+K')}
         onClick={() => {
           setOpen(true)
           setQuery('')
@@ -63,11 +64,11 @@ export function CommandMenu({
         }}
       >
         <Search size={16} />
-        <span>搜索</span>
+        <span>{t('搜索')}</span>
         <kbd>Ctrl K</kbd>
       </button>
       <Modal
-        title="搜索与快捷操作"
+        title={t('搜索与快捷操作')}
         open={open}
         onCancel={() => setOpen(false)}
         footer={null}
@@ -76,7 +77,7 @@ export function CommandMenu({
       >
         <Input
           ref={input}
-          aria-label="全局搜索"
+          aria-label={t('全局搜索')}
           prefix={<Search size={16} />}
           value={query}
           onChange={(e) => {
@@ -98,14 +99,14 @@ export function CommandMenu({
             }
           }}
         />
-        <div className="command-results" role="listbox" aria-label="搜索结果">
+        <div className="command-results" role="listbox" aria-label={t('搜索结果')}>
           {items.map((v, i) => (
             <button role="option" aria-selected={i === index} key={v.id} onClick={() => select(i)}>
               <strong>{v.title}</strong>
               <small>{v.subtitle}</small>
             </button>
           ))}
-          {!items.length && <p className="muted">没有匹配的结果。</p>}
+          {!items.length && <p className="muted">{t('没有匹配的结果。')}</p>}
         </div>
       </Modal>
     </>

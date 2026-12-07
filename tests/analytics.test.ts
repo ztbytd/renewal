@@ -1,3 +1,5 @@
+import { setLocale } from '../src/shared/i18n'
+beforeEach(() => setLocale('zh-CN'))
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { SubscriptionRepository } from '../src/main/database'

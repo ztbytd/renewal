@@ -1,7 +1,7 @@
 {
   "name": "renewal",
   "version": "0.8.2",
-  "description": "Renewal — 本地优先的开源桌面订阅管理器",
+  "description": "Renewal — A local-first open-source desktop subscription manager",
   "main": "out/main/index.js",
   "author": "ztbytd",
   "license": "MIT",
