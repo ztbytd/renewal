@@ -45,6 +45,8 @@ import { UpdateService } from './updates'
 import { NsisUpdater } from 'electron-updater'
 import updateTrust from '../../resources/update-trust.json'
 import { atomicWrite } from './files'
+import { LanguagePreferences } from './language'
+import { locales, t, translateMessage } from '../shared/i18n'
 import { LocalVault } from './vault'
 import { SyncEngine } from './sync'
 import { securityActionSchema } from '../shared/vault-model'
@@ -61,6 +63,7 @@ if (process.env.XUDING_DATA_DIR && isAbsolute(process.env.XUDING_DATA_DIR)) {
 }
 const APP_ID = 'io.github.ztbytd.xuding'
 app.setAppUserModelId(APP_ID)
+let language: LanguagePreferences
 let window: BrowserWindow | null = null
 let repository: SubscriptionRepository
 let exchange: ExchangeService
@@ -126,26 +129,34 @@ function isTrusted(event: IpcMainInvokeEvent): boolean {
 }
 function handle(channel: string, handler: (...args: any[]) => unknown): void {
   ipcMain.handle(channel, async (event, ...args): Promise<Result<unknown>> => {
-    if (!isTrusted(event)) return { ok: false, error: '无法处理此来源的请求。' }
+    if (!isTrusted(event)) return { ok: false, error: t('无法处理此来源的请求。') }
     if (
       localVault?.locked &&
       ![
+        channels.language,
+        channels.setLanguage,
         channels.securityStatus,
         channels.securityAction,
         channels.diagnosticsExport,
         channels.recoveryStatus
       ].includes(channel as typeof channels.securityStatus)
     )
-      return { ok: false, error: '账本已锁定，请先解锁。' }
+      return { ok: false, error: t('账本已锁定，请先解锁。') }
     const mutating = mutatingChannels.has(channel)
     if (
       maintenance &&
-      ![channels.updateStatus, channels.diagnosticsExport, channels.securityStatus].includes(
-        channel as typeof channels.updateStatus
-      )
+      ![
+        channels.language,
+        channels.setLanguage,
+        channels.updateStatus,
+        channels.diagnosticsExport,
+        channels.securityStatus
+      ].includes(channel as typeof channels.updateStatus)
     )
-      return { ok: false, error: '应用正在保护或切换账本，请稍后操作。' }
+      return { ok: false, error: t('应用正在保护或切换账本，请稍后操作。') }
     const ledgerOperation = ![
+      channels.language,
+      channels.setLanguage,
       channels.securityStatus,
       channels.securityAction,
       channels.syncStatus,
@@ -168,8 +179,11 @@ function handle(channel: string, handler: (...args: any[]) => unknown): void {
     } catch (error) {
       diagnostics?.record('ipc.' + channel.replaceAll(':', '-'), error)
       if (error instanceof z.ZodError)
-        return { ok: false, error: error.issues.map((i) => i.message).join('；') }
-      return { ok: false, error: error instanceof Error ? error.message : '操作失败，请重试。' }
+        return { ok: false, error: error.issues.map((i) => translateMessage(i.message)).join('; ') }
+      return {
+        ok: false,
+        error: translateMessage(error instanceof Error ? error.message : '操作失败，请重试。')
+      }
     } finally {
       if (ledgerOperation) activeOperations--
       if (lockRequested && !activeOperations && !maintenance && !sync?.busy)
@@ -195,10 +209,10 @@ function registerOperations(): void {
       const entry = z.string().max(180).parse(id)
       const result = await dialog.showMessageBox(window!, {
         type: 'warning',
-        title: '恢复升级前副本',
-        message: '将使用所选副本恢复本机账本。',
-        detail: '当前故障数据库及关联文件会另外保留。副本创建后的修改不会出现在恢复的账本中。',
-        buttons: ['取消', '恢复并重启'],
+        title: t('恢复升级前副本'),
+        message: t('将使用所选副本恢复本机账本。'),
+        detail: t('当前故障数据库及关联文件会另外保留。副本创建后的修改不会出现在恢复的账本中。'),
+        buttons: [t('取消'), t('恢复并重启')],
         defaultId: 0,
         cancelId: 0
       })
@@ -237,18 +251,18 @@ function registerOperations(): void {
     if (!window) return false
     const answer = await dialog.showMessageBox(window, {
       type: 'info',
-      title: '导出诊断',
-      message: '诊断包包含应用版本、系统版本与操作错误码。',
-      detail: '不包含账本、备份、订阅内容、密码和个人文件路径。文件只保存到你选择的位置。',
-      buttons: ['取消', '选择保存位置'],
+      title: t('导出诊断'),
+      message: t('诊断包包含应用版本、系统版本与操作错误码。'),
+      detail: t('不包含账本、备份、订阅内容、密码和个人文件路径。文件只保存到你选择的位置。'),
+      buttons: [t('取消'), t('选择保存位置')],
       defaultId: 1,
       cancelId: 0
     })
     if (answer.response !== 1) return false
     const picked = await dialog.showSaveDialog(window, {
-      title: '保存诊断包',
+      title: t('保存诊断包'),
       defaultPath: `renewal-diagnostics-${localDate()}.json`,
-      filters: [{ name: '诊断包', extensions: ['json'] }]
+      filters: [{ name: t('诊断包'), extensions: ['json'] }]
     })
     if (picked.canceled || !picked.filePath) return false
     await atomicWrite(picked.filePath, await diagnostics.export())
@@ -284,9 +298,9 @@ function registerApi(): void {
   handle(channels.pickIcon, async () => {
     if (!window) return null
     const picked = await dialog.showOpenDialog(window, {
-      title: '选择订阅图标',
+      title: t('选择订阅图标'),
       properties: ['openFile'],
-      filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg'] }]
+      filters: [{ name: t('图片'), extensions: ['png', 'jpg', 'jpeg'] }]
     })
     if (picked.canceled || !picked.filePaths[0]) return null
     const file = picked.filePaths[0]
@@ -386,9 +400,9 @@ function registerApi(): void {
   handle(channels.csvChoose, async () => {
     if (!window) return null
     const picked = await dialog.showOpenDialog(window, {
-      title: '选择 CSV 文件',
+      title: t('选择 CSV 文件'),
       properties: ['openFile'],
-      filters: [{ name: 'CSV 表格', extensions: ['csv', 'tsv'] }]
+      filters: [{ name: t('CSV 表格'), extensions: ['csv', 'tsv'] }]
     })
     return picked.canceled || !picked.filePaths[0] ? null : csv.choose(picked.filePaths[0])
   })
@@ -408,9 +422,9 @@ function registerApi(): void {
     const input = csvExportSchema.parse(raw)
     if (!window) return false
     const result = await dialog.showSaveDialog(window, {
-      title: input.template ? '保存 CSV 模板' : '导出 CSV',
+      title: input.template ? t('保存 CSV 模板') : t('导出 CSV'),
       defaultPath: `renewal-${input.kind}-${input.template ? 'template' : localDate()}.csv`,
-      filters: [{ name: 'CSV 表格', extensions: ['csv'] }]
+      filters: [{ name: t('CSV 表格'), extensions: ['csv'] }]
     })
     if (result.canceled || !result.filePath) return false
     await writeFile(
@@ -434,10 +448,10 @@ function registerApi(): void {
     const id = z.string().max(120).parse(raw),
       bytes = await backups.bytes(id)
     const picked = await dialog.showSaveDialog(window!, {
-      title: '另存备份',
+      title: t('另存备份'),
       defaultPath: id,
       filters: [
-        { name: 'Renewal 备份', extensions: [id.endsWith('.json') ? 'json' : 'xudingbackup'] }
+        { name: t('Renewal 备份'), extensions: [id.endsWith('.json') ? 'json' : 'xudingbackup'] }
       ]
     })
     if (picked.canceled || !picked.filePath) return false
@@ -451,9 +465,9 @@ function registerApi(): void {
   })
   handle(channels.chooseImport, async () => {
     const picked = await dialog.showOpenDialog(window!, {
-      title: '导入 Renewal 备份',
+      title: t('导入 Renewal 备份'),
       properties: ['openFile'],
-      filters: [{ name: 'Renewal 备份', extensions: ['json', 'xudingbackup'] }]
+      filters: [{ name: t('Renewal 备份'), extensions: ['json', 'xudingbackup'] }]
     })
     if (picked.canceled || !picked.filePaths[0]) return null
     return backups.selectFile(picked.filePaths[0])
@@ -480,7 +494,7 @@ function registerApi(): void {
   handle(channels.chooseBackupDirectory, async () => {
     if (!window) return backups.status()
     const picked = await dialog.showOpenDialog(window, {
-      title: '选择备份位置',
+      title: t('选择备份位置'),
       properties: ['openDirectory', 'createDirectory']
     })
     return picked.canceled || !picked.filePaths[0]
@@ -498,11 +512,11 @@ function registerApi(): void {
     const options = exportBackupOptionsSchema.parse(raw ?? { encrypted: false })
     if (!window) return false
     const result = await dialog.showSaveDialog(window, {
-      title: '导出账本备份',
+      title: t('导出账本备份'),
       defaultPath: `renewal-backup-${localDate()}.${options.encrypted ? 'xudingbackup' : 'json'}`,
       filters: [
         {
-          name: options.encrypted ? '加密备份' : 'JSON 备份',
+          name: options.encrypted ? t('加密备份') : t('JSON 备份'),
           extensions: [options.encrypted ? 'xudingbackup' : 'json']
         }
       ]
@@ -514,9 +528,9 @@ function registerApi(): void {
   handle(channels.previewImport, async () => {
     if (!window) return null
     const picked = await dialog.showOpenDialog(window, {
-      title: '导入 Renewal 备份',
+      title: t('导入 Renewal 备份'),
       properties: ['openFile'],
-      filters: [{ name: 'JSON 备份', extensions: ['json'] }]
+      filters: [{ name: t('JSON 备份'), extensions: ['json'] }]
     })
     if (picked.canceled || !picked.filePaths[0]) return null
     return backups.prepareFile(picked.filePaths[0])
@@ -561,8 +575,8 @@ function checkReminders(): void {
     const privateNotice =
       localVault.status().enabled && !localVault.status().options.showNotificationDetails
     const notification = new Notification({
-      title: privateNotice ? 'Renewal · 有待处理提醒' : c.title,
-      body: privateNotice ? '解锁 Renewal 后查看详情。' : c.body
+      title: privateNotice ? t('Renewal · 有待处理提醒') : translateMessage(c.title),
+      body: privateNotice ? '解锁 Renewal 后查看详情。' : translateMessage(c.body)
     })
     visibleNotifications.add(notification)
     notification.on('close', () => visibleNotifications.delete(notification))
@@ -743,15 +757,17 @@ function registerSecurity(): void {
         if (input.action === 'options') await localVault.options(input.options)
         if (input.action === 'saveRecovery') {
           const file = await dialog.showSaveDialog(window!, {
-            title: '保存恢复密钥',
+            title: t('保存恢复密钥'),
             defaultPath: 'renewal-recovery-key.txt',
-            filters: [{ name: '恢复密钥', extensions: ['txt'] }]
+            filters: [{ name: t('恢复密钥'), extensions: ['txt'] }]
           })
           if (!file.canceled && file.filePath)
             await atomicWrite(
               file.filePath,
               Buffer.from(
-                'Renewal 恢复密钥\n请离线保管，任何持有者均可解锁对应账本。\n\n' + input.key + '\n'
+                t('Renewal 恢复密钥\n请离线保管，任何持有者均可解锁对应账本。\n\n') +
+                  input.key +
+                  '\n'
               )
             )
         }
@@ -766,13 +782,13 @@ function registerSecurity(): void {
           if (input.operation !== 'list') {
             const answer = await dialog.showMessageBox(window!, {
               type: 'warning',
-              title: '处理旧明文备份',
+              title: t('处理旧明文备份'),
               message:
                 input.operation === 'convert'
-                  ? '将旧明文备份转换为加密备份？'
-                  : '删除应用备份目录中的旧明文备份？',
-              detail: '仅处理 Renewal 创建的备份。另存到其他位置的文件需要自行处理。',
-              buttons: ['取消', '确认'],
+                  ? t('将旧明文备份转换为加密备份？')
+                  : t('删除应用备份目录中的旧明文备份？'),
+              detail: t('仅处理 Renewal 创建的备份。另存到其他位置的文件需要自行处理。'),
+              buttons: [t('取消'), t('确认')],
               defaultId: 0,
               cancelId: 0
             })
@@ -928,10 +944,10 @@ async function initializeLedger(): Promise<boolean> {
           throw new Error('账本正忙，请等待当前操作完成后重试。')
         const choice = await dialog.showMessageBox(window!, {
           type: 'question',
-          title: '重启并安装',
-          message: '现在保存数据并安装新版本？',
-          detail: '应用将创建升级前副本并退出。安装完成后可以继续使用。',
-          buttons: ['稍后', '重启并安装'],
+          title: t('重启并安装'),
+          message: t('现在保存数据并安装新版本？'),
+          detail: t('应用将创建升级前副本并退出。安装完成后可以继续使用。'),
+          buttons: [t('稍后'), t('重启并安装')],
           defaultId: 0,
           cancelId: 0
         })
@@ -1015,6 +1031,14 @@ else {
     .whenReady()
     .then(async () => {
       await mkdir(app.getPath('userData'), { recursive: true })
+      language = new LanguagePreferences(app.getPath('userData'))
+      handle(channels.language, () => language.get())
+      handle(channels.setLanguage, async (raw) => {
+        const next = await language.save(z.enum(locales).parse(raw))
+        desktop?.refreshLanguage()
+        window?.webContents.send(channels.languageChanged, next)
+        return next
+      })
       diagnostics = new Diagnostics(join(app.getPath('userData'), 'logs'), app.getVersion())
       diagnostics.record('app.start')
       registerOperations()
@@ -1046,7 +1070,7 @@ else {
     })
     .catch((error) => {
       dialog.showErrorBox(
-        'Renewal 启动失败',
+        t('Renewal 启动失败'),
         error instanceof Error ? error.message : String(error)
       )
       app.quit()

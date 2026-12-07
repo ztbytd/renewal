@@ -1,4 +1,5 @@
-import { test, expect, _electron as electron } from '@playwright/test'
+import { test, expect } from '@playwright/test'
+import { electron } from './language-fixture'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
@@ -7,7 +8,11 @@ import { mockExchange } from './exchange-fixture'
 test('overview converts the whole ledger and survives missing rates, offline use and restart', async ({}, testInfo) => {
   const userData = await mkdtemp(join(tmpdir(), 'xuding-exchange-'))
   const { ELECTRON_RUN_AS_NODE: _, ...env } = process.env
-  const launch = () => electron.launch({ args: ['.'], env: { ...env, XUDING_DATA_DIR: userData } })
+  const launch = () =>
+    electron.launch({
+      args: ['.'],
+      env: { ...env, XUDING_DATA_DIR: userData, XUDING_TEST_NOW: '2026-10-19T04:00:00Z' }
+    })
   let app = await launch()
   try {
     let page = await app.firstWindow()

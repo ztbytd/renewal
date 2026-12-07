@@ -1,10 +1,15 @@
+import { localeTag, t } from './i18n'
 import type { Subscription } from './model'
 import { daysBetween, formatMoney, nextBills } from './billing'
 
 export function accessLabel(s: Subscription, today: string): string {
-  if (!s.accessEndsOn) return '到期日未记录'
+  if (!s.accessEndsOn) return t('到期日未记录')
   const days = daysBetween(today, s.accessEndsOn)
-  return days < 0 ? `权益已到期 ${-days} 天` : days === 0 ? '权益今天到期' : `权益剩余 ${days} 天`
+  return days < 0
+    ? t('权益已到期 {days} 天', { days: -days })
+    : days === 0
+      ? t('权益今天到期')
+      : t('权益剩余 {days} 天', { days })
 }
 export function attentionItems(subscriptions: Subscription[], today: string) {
   return subscriptions
@@ -22,7 +27,10 @@ export function attentionItems(subscriptions: Subscription[], today: string) {
           {
             subscription: s,
             date: s.anchorDate,
-            label: `试用${s.anchorDate === today ? '今天结束' : `${daysBetween(today, s.anchorDate)} 天后结束`}`
+            label:
+              s.anchorDate === today
+                ? t('试用今天结束')
+                : t('试用将在 {days} 天后结束', { days: daysBetween(today, s.anchorDate) })
           }
         ]
       return []
@@ -30,7 +38,7 @@ export function attentionItems(subscriptions: Subscription[], today: string) {
     .sort(
       (a, b) =>
         a.date.localeCompare(b.date) ||
-        a.subscription.name.localeCompare(b.subscription.name, 'zh-CN')
+        a.subscription.name.localeCompare(b.subscription.name, localeTag())
     )
 }
 export function reminderCandidates(subscriptions: Subscription[], today: string) {
@@ -45,8 +53,8 @@ export function reminderCandidates(subscriptions: Subscription[], today: string)
           {
             id: s.id,
             key: `${s.id}:access:${s.accessEndsOn}`,
-            title: `${s.name} · 权益到期提醒`,
-            body: accessLabel(s, today) + '，可查看详情或归档。'
+            title: t('{name} · 权益到期提醒', { name: s.name }),
+            body: t('{access}，可查看详情或归档。', { access: accessLabel(s, today) })
           }
         ]
       }
@@ -57,8 +65,15 @@ export function reminderCandidates(subscriptions: Subscription[], today: string)
         {
           id: s.id,
           key: `${s.id}:${bill.due}`,
-          title: `${s.name} · ${s.status === 'trial' && bill.due === s.anchorDate ? '试用结束提醒' : '续费提醒'}`,
-          body: `${days === 0 ? '今天' : `${days} 天后`}预计扣款 ${formatMoney(bill.amountMinor, s.currency)}${s.status === 'trial' && bill.due === s.anchorDate ? '（试用结束）' : ''}`
+          title: t('{name} · {kind}', {
+            name: s.name,
+            kind: t(s.status === 'trial' && bill.due === s.anchorDate ? '试用结束提醒' : '续费提醒')
+          }),
+          body: t('{when}预计扣款 {amount}{trial}', {
+            when: days === 0 ? t('今天') : t('{days} 天后', { days }),
+            amount: formatMoney(bill.amountMinor, s.currency),
+            trial: s.status === 'trial' && bill.due === s.anchorDate ? t('（试用结束）') : ''
+          })
         }
       ]
     })

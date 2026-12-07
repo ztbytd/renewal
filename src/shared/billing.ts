@@ -1,3 +1,4 @@
+import { localeTag, t } from './i18n'
 import type { Bill, Currency, Subscription } from './model'
 import { priceAt } from './ledger-model'
 import type { BillRecord, Price } from './ledger-model'
@@ -133,7 +134,7 @@ export function totals(
   }
 }
 export function formatMoney(minor: number, currency: Currency): string {
-  return new Intl.NumberFormat('zh-CN', {
+  return new Intl.NumberFormat(localeTag(), {
     style: 'currency',
     currency,
     minimumFractionDigits: 2
@@ -141,10 +142,17 @@ export function formatMoney(minor: number, currency: Currency): string {
 }
 export function formatDate(date: string): string {
   const [y, m, d] = date.split('-').map(Number)
-  return `${y}年${m}月${d}日`
+  return new Intl.DateTimeFormat(localeTag(), {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(Date.UTC(y, m - 1, d)))
 }
 export function cycleLabel(s: Pick<Subscription, 'cycle' | 'interval'>): string {
-  return `每${s.interval === 1 ? '' : s.interval}${s.cycle === 'month' ? '月' : '年'}`
+  return s.interval === 1
+    ? t(s.cycle === 'month' ? '每月' : '每年')
+    : t(s.cycle === 'month' ? '每 {count} 个月' : '每 {count} 年', { count: s.interval })
 }
 export function parseAmount(value: string): number | null {
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(value.trim())) return null

@@ -1,3 +1,5 @@
+import { cycleLabel } from '../shared/billing'
+import { t } from '../shared/i18n'
 import { randomUUID } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import { basename } from 'node:path'
@@ -205,7 +207,7 @@ export class CsvService {
           })
           if (input.status === 'archived') input.autoRenew = false
           result.name = input.name
-          result.summary = `${input.currency} ${(input.amountMinor / 100).toFixed(2)} / ${input.interval}${input.cycle === 'month' ? '月' : '年'}`
+          result.summary = `${input.currency} ${(input.amountMinor / 100).toFixed(2)} · ${cycleLabel(input)}`
           const nameKey = input.name.toLocaleLowerCase(),
             duplicate = !!previous || named.length > 0 || seenNames.has(nameKey)
           if (decision?.action === 'update' && !previous)

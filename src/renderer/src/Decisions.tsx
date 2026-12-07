@@ -1,3 +1,4 @@
+import { t, translateMessage } from '../../shared/i18n'
 import { useState } from 'react'
 import { Button, DatePicker, Drawer, Input, Modal, Switch, Tag } from 'antd'
 import dayjs from 'dayjs'
@@ -9,7 +10,7 @@ import type { Decision, DecisionInput, Usage } from '../../shared/decision-model
 import { usageSummary } from '../../shared/decisions'
 import { HelpTip, SelectField } from './controls'
 const unwrap = <T,>(r: Result<T>): T => {
-  if (!r.ok) throw new Error(r.error)
+  if (!r.ok) throw new Error(translateMessage(r.error))
   return r.data
 }
 export function DecisionPanel({
@@ -43,7 +44,7 @@ export function DecisionPanel({
       await work()
       await onReload()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '操作失败。')
+      setError(e instanceof Error ? translateMessage(e.message) : t('操作失败。'))
     } finally {
       setBusy(false)
     }
@@ -64,22 +65,24 @@ export function DecisionPanel({
     <section className="panel spaced decision-panel">
       <div className="panel-head">
         <div className="panel-title">
-          <h2>使用与续费决策</h2>
-          <HelpTip label="使用记录">
-            使用情况由你记录；没有记录不代表没有使用。取消申请确认前仍保留预计扣款。
+          <h2>{t('使用与续费决策')}</h2>
+          <HelpTip label={t('使用记录')}>
+            {t('使用情况由你记录；没有记录不代表没有使用。取消申请确认前仍保留预计扣款。')}
           </HelpTip>
         </div>
-        <Tag>{decisionNames[decision?.decision ?? 'review']}</Tag>
+        <Tag>{t(decisionNames[decision?.decision ?? 'review'])}</Tag>
       </div>
       {error && (
         <div role="alert" className="error-banner">
-          {error}
+          {translateMessage(error)}
         </div>
       )}
       <div className="usage-summary">
         <div>
-          <strong>{summary.last ? `最近使用 ${summary.last}` : '尚无使用记录'}</strong>
-          <small>近 30 天记录使用 {summary.count} 天</small>
+          <strong>
+            {summary.last ? t('最近使用 {last}', { last: summary.last }) : t('尚无使用记录')}
+          </strong>
+          <small>{t('近 30 天记录使用 {count} 天', { count: summary.count })}</small>
         </div>
         <div className="backup-actions">
           <Button
@@ -91,69 +94,82 @@ export function DecisionPanel({
               )
             }
           >
-            {usedToday ? '撤销今天的记录' : '今天用过'}
+            {usedToday ? t('撤销今天的记录') : t('今天用过')}
           </Button>
           <Button type="text" onClick={() => setHistory(true)}>
-            补记与历史
+            {t('补记与历史')}
           </Button>
-          <Button onClick={() => setEditing(true)}>管理决策与取消</Button>
+          <Button onClick={() => setEditing(true)}>{t('管理决策与取消')}</Button>
         </div>
       </div>
       <div className="decision-summary">
-        <span>{frequencyNames[decision?.frequency ?? 'unknown']}</span>
-        {decision?.reviewOn && <span>下次评估 {decision.reviewOn}</span>}
+        <span>{t(frequencyNames[decision?.frequency ?? 'unknown'])}</span>
+        {decision?.reviewOn && (
+          <span>{t('下次评估 {reviewOn}', { reviewOn: decision.reviewOn })}</span>
+        )}
         {decision?.cancellation !== 'none' && decision?.cancellation && (
-          <span>{decision.cancellation === 'confirmed' ? '已确认停止续费' : '取消申请待确认'}</span>
+          <span>
+            {decision.cancellation === 'confirmed' ? t('已确认停止续费') : t('取消申请待确认')}
+          </span>
         )}
         {decision?.reason && <p>{decision.reason}</p>}
       </div>
       <Drawer
-        title="续费决策与取消跟进"
+        title={t('续费决策与取消跟进')}
         open={editing}
         onClose={() => {
           if (!busy) setEditing(false)
         }}
         size={570}
-        closable={{ 'aria-label': '关闭续费决策' }}
+        closable={{ 'aria-label': t('关闭续费决策') }}
       >
         {error && (
           <div className="error-banner" role="alert">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         <div className="decision-fields">
           <label>
-            <span>使用频率</span>
+            <span>{t('使用频率')}</span>
             <SelectField
-              label="使用频率"
+              label={t('使用频率')}
               value={draft.frequency}
               onChange={(v) => patch({ frequency: v as DecisionInput['frequency'] })}
-              options={Object.entries(frequencyNames).map(([value, label]) => ({ value, label }))}
+              options={Object.entries(frequencyNames).map(([value, label]) => ({
+                value,
+                label: t(label)
+              }))}
             />
           </label>
           <label>
-            <span>续费决定</span>
+            <span>{t('续费决定')}</span>
             <SelectField
-              label="续费决定"
+              label={t('续费决定')}
               value={draft.decision}
               onChange={(v) => patch({ decision: v as DecisionInput['decision'] })}
-              options={Object.entries(decisionNames).map(([value, label]) => ({ value, label }))}
+              options={Object.entries(decisionNames).map(([value, label]) => ({
+                value,
+                label: t(label)
+              }))}
             />
           </label>
-          {date('下次评估日期', 'reviewOn')}
+          {date(t('下次评估日期'), 'reviewOn')}
           <label>
-            <span>未记录使用提醒</span>
+            <span>{t('未记录使用提醒')}</span>
             <SelectField
-              label="未记录使用提醒"
+              label={t('未记录使用提醒')}
               value={String(draft.idleDays)}
               onChange={(v) => patch({ idleDays: Number(v) as 30 | 60 | 90 })}
-              options={[30, 60, 90].map((n) => ({ value: String(n), label: `${n} 天` }))}
+              options={[30, 60, 90].map((n) => ({
+                value: String(n),
+                label: t('{n} 天', { n: n })
+              }))}
             />
           </label>
           <label className="field-wide">
-            <span>决策备注</span>
+            <span>{t('决策备注')}</span>
             <Input.TextArea
-              aria-label="决策备注"
+              aria-label={t('决策备注')}
               value={draft.reason}
               maxLength={2000}
               autoSize={{ minRows: 2, maxRows: 4 }}
@@ -163,20 +179,20 @@ export function DecisionPanel({
         </div>
         <div className="decision-cancellation">
           <div className="panel-head">
-            <h3>取消与到期跟进</h3>
+            <h3>{t('取消与到期跟进')}</h3>
             <small className="muted">
               {draft.cancellation === 'confirmed'
-                ? '已确认停止续费'
+                ? t('已确认停止续费')
                 : draft.cancellation === 'requested'
-                  ? '等待服务商确认'
-                  : '尚未申请取消'}
+                  ? t('等待服务商确认')
+                  : t('尚未申请取消')}
             </small>
           </div>
           <div className="decision-fields">
             <label>
-              <span>取消进度</span>
+              <span>{t('取消进度')}</span>
               <SelectField
-                label="取消进度"
+                label={t('取消进度')}
                 value={draft.cancellation}
                 onChange={(v) =>
                   patch({
@@ -189,19 +205,19 @@ export function DecisionPanel({
                   })
                 }
                 options={[
-                  { value: 'none', label: '尚未申请' },
-                  { value: 'requested', label: '已提交取消申请' },
-                  { value: 'confirmed', label: '已确认停止续费' }
+                  { value: 'none', label: t('尚未申请') },
+                  { value: 'requested', label: t('已提交取消申请') },
+                  { value: 'confirmed', label: t('已确认停止续费') }
                 ]}
               />
             </label>
-            {date('权益结束日期', 'endsOn')}
-            {date('申请取消日期', 'requestedOn')}
-            {date('确认取消日期', 'confirmedOn')}
+            {date(t('权益结束日期'), 'endsOn')}
+            {date(t('申请取消日期'), 'requestedOn')}
+            {date(t('确认取消日期'), 'confirmedOn')}
             <label className="field-wide">
-              <span>服务商取消入口</span>
+              <span>{t('服务商取消入口')}</span>
               <Input
-                aria-label="服务商取消入口"
+                aria-label={t('服务商取消入口')}
                 placeholder="https://…"
                 maxLength={2048}
                 value={draft.cancellationUrl}
@@ -211,7 +227,7 @@ export function DecisionPanel({
                     <Button
                       type="text"
                       size="small"
-                      aria-label="打开取消入口"
+                      aria-label={t('打开取消入口')}
                       icon={<ExternalLink size={14} />}
                       onClick={() =>
                         void run(async () =>
@@ -224,9 +240,9 @@ export function DecisionPanel({
               />
             </label>
             <label className="field-wide">
-              <span>取消备注</span>
+              <span>{t('取消备注')}</span>
               <Input.TextArea
-                aria-label="取消备注"
+                aria-label={t('取消备注')}
                 value={draft.cancellationNotes}
                 maxLength={2000}
                 autoSize={{ minRows: 1, maxRows: 3 }}
@@ -236,39 +252,41 @@ export function DecisionPanel({
           </div>
           <div className="setting-row">
             <span>
-              权益结束后自动归档<small>确认停止续费并填写结束日期后可用；归档保留历史账单。</small>
+              {t('权益结束后自动归档')}
+              <small>{t('确认停止续费并填写结束日期后可用；归档保留历史账单。')}</small>
             </span>
             <Switch
-              aria-label="权益结束后自动归档"
+              aria-label={t('权益结束后自动归档')}
               checked={draft.autoArchive}
               disabled={draft.cancellation !== 'confirmed' || !draft.endsOn}
               onChange={(v) => patch({ autoArchive: v })}
             />
           </div>
           {draft.cancellation === 'confirmed' && subscription.autoRenew && (
-            <p className="footnote">保存后关闭自动续费，停止后续预测。已支付账单保留。</p>
+            <p className="footnote">{t('保存后关闭自动续费，停止后续预测。已支付账单保留。')}</p>
           )}
         </div>
         <div className="backup-actions">
           <Button
             type="primary"
             loading={busy}
-            aria-label="保存使用与决策"
+            aria-label={t('保存使用与决策')}
             onClick={() =>
               void run(async () =>
                 unwrap(await window.desktop.decisionSave(decisionInputSchema.parse(draft)))
               )
             }
           >
-            保存使用与决策
+            {t('保存使用与决策')}
           </Button>
           <span className="small muted">
-            <Clock size={13} /> 续费决定可随时调整
+            <Clock size={13} />
+            {t(' 续费决定可随时调整')}
           </span>
         </div>
       </Drawer>
       <Modal
-        title="使用记录"
+        title={t('使用记录')}
         open={history}
         onCancel={() => setHistory(false)}
         footer={null}
@@ -276,7 +294,7 @@ export function DecisionPanel({
       >
         <div className="backup-actions">
           <DatePicker
-            aria-label="补记使用日期"
+            aria-label={t('补记使用日期')}
             value={dayjs(day)}
             previewValue={false}
             disabledDate={(d) => d.format('YYYY-MM-DD') > localDate()}
@@ -288,7 +306,7 @@ export function DecisionPanel({
               void run(async () => unwrap(await window.desktop.usageRecord(subscription.id, day)))
             }
           >
-            补记使用
+            {t('补记使用')}
           </Button>
         </div>
         <div className="usage-history">
@@ -302,14 +320,14 @@ export function DecisionPanel({
                   type="text"
                   size="small"
                   disabled={busy}
-                  aria-label={`删除 ${u.day} 使用记录`}
+                  aria-label={t('删除 {day} 使用记录', { day: u.day })}
                   onClick={() =>
                     void run(async () =>
                       unwrap(await window.desktop.usageRecord(subscription.id, u.day, true))
                     )
                   }
                 >
-                  撤销
+                  {t('撤销')}
                 </Button>
               </div>
             ))}

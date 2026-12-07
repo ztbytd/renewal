@@ -1,4 +1,5 @@
-import { test, expect, _electron as electron } from '@playwright/test'
+import { test, expect } from '@playwright/test'
+import { electron } from './language-fixture'
 import type { Page } from '@playwright/test'
 import { mkdtemp, readFile, copyFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

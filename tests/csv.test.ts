@@ -1,3 +1,4 @@
+import { t } from '../src/shared/i18n'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -210,7 +211,7 @@ describe('CSV exchange and guarded atomic import', () => {
     const exported = parseCsv(
       exportCsv({ kind: 'bills', currency: 'CNY' }, repo.list(), repo.ledger.bills())
     )
-    expect(exported.rows[0][exported.headers.indexOf('汇率参考日期')]).toBe('2026-10-16')
+    expect(exported.rows[0][exported.headers.indexOf(t('汇率参考日期'))]).toBe('2026-10-16')
   })
   it('requires explicit mapping for ambiguous names and supports creating a related subscription', async () => {
     const { options } = await load(

@@ -1,3 +1,5 @@
+import { t, localeTag, translateMessage } from '../../shared/i18n'
+import { LanguageMenu, useI18n } from './i18n'
 import { DecisionPanel } from './Decisions'
 import appIcon from '../../../resources/icon.png'
 import { CommandMenu } from './CommandMenu'
@@ -88,14 +90,14 @@ const navItems = [
   { page: 'settings', icon: SettingsIcon }
 ] as const
 const currencyNames: Record<Currency, string> = {
-  CNY: '人民币 CNY',
-  USD: '美元 USD',
-  EUR: '欧元 EUR',
-  HKD: '港币 HKD'
+  CNY: t('人民币 CNY'),
+  USD: t('美元 USD'),
+  EUR: t('欧元 EUR'),
+  HKD: t('港币 HKD')
 }
 
 function unwrap<T>(result: Result<T>): T {
-  if (!result.ok) throw new Error(result.error)
+  if (!result.ok) throw new Error(translateMessage(result.error))
   return result.data
 }
 function Panel({
@@ -135,12 +137,12 @@ function Empty({ children }: { children: ReactNode }) {
 function Status({ subscription: s }: { subscription: Subscription }) {
   const label =
     s.status === 'archived'
-      ? '已归档'
+      ? t('已归档')
       : !s.autoRenew
-        ? '续费已关闭'
+        ? t('续费已关闭')
         : s.status === 'trial' && s.anchorDate > localDate()
-          ? '试用中'
-          : '续费中'
+          ? t('试用中')
+          : t('续费中')
   return (
     <span className={`badge ${s.status === 'archived' || !s.autoRenew ? 'neutral' : ''}`}>
       {label}
@@ -159,7 +161,7 @@ function SubscriptionAvatar({
   return (
     <span className={`avatar${large ? ' large' : ''}`}>
       {icon ? (
-        <img src={icon} alt={`${name || '订阅'}图标`} />
+        <img src={icon} alt={t('{value}图标', { value: name || t('订阅') })} />
       ) : (
         name.slice(0, 1) || <Layers size={20} />
       )}
@@ -184,7 +186,7 @@ function BillRows({
           className="subscription-row"
           key={b.recordId || `${b.subscription.id}-${b.due}`}
           onClick={() => onOpen(b.subscription.id)}
-          aria-label={`查看 ${b.subscription.name} 详情`}
+          aria-label={t('查看 {name} 详情', { name: b.subscription.name })}
         >
           <SubscriptionAvatar {...b.subscription} />
           <span className="row-info">
@@ -192,23 +194,23 @@ function BillRows({
             <small>
               {formatDate(b.due)} ·{' '}
               {b.status
-                ? billStatus[b.status]
+                ? t(billStatus[b.status])
                 : daysBetween(localDate(), b.due) === 0
-                  ? '今天'
-                  : `${daysBetween(localDate(), b.due)}天后`}
+                  ? t('今天')
+                  : t('{value}天后', { value: daysBetween(localDate(), b.due) })}
             </small>
           </span>
           <span className="row-price">
             <strong>
               {displayCurrency && displayCurrency !== b.currency
                 ? convertMinor(b.amountMinor, b.currency, displayCurrency, rates) === null
-                  ? '待换算'
+                  ? t('待换算')
                   : `≈ ${formatMoney(Math.round(convertMinor(b.amountMinor, b.currency, displayCurrency, rates)!), displayCurrency)}`
                 : formatMoney(b.amountMinor, b.currency)}
             </strong>
             <small>
               {displayCurrency && displayCurrency !== b.currency
-                ? `原币 ${formatMoney(b.amountMinor, b.currency)}`
+                ? t('原币 {amount}', { amount: formatMoney(b.amountMinor, b.currency) })
                 : cycleLabel(b.subscription)}
             </small>
           </span>
@@ -227,6 +229,7 @@ function listPreferences(): Record<string, string> {
   }
 }
 export function App() {
+  useI18n()
   const { collapsed, toggle } = useSidebar()
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [route, setRoute] = useState<Route>({ page: 'overview' })
@@ -402,7 +405,7 @@ export function App() {
     try {
       await work()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '操作失败，请重试。')
+      setError(e instanceof Error ? translateMessage(e.message) : t('操作失败，请重试。'))
     } finally {
       setBusy(false)
     }
@@ -439,7 +442,7 @@ export function App() {
       )
       setRatesError(result.error)
     } catch {
-      setRatesError('暂时无法更新汇率，请重试。')
+      setRatesError(t('暂时无法更新汇率，请重试。'))
     } finally {
       ratesPending.current = false
       setRatesLoading(false)
@@ -465,17 +468,17 @@ export function App() {
       onClick={() => setRoute({ page: 'edit', from: 'list' })}
     >
       <Plus size={17} />
-      新增订阅
+      {t('新增订阅')}
     </button>
   )
   const currencyPicker = (
     <label className="currency-picker">
-      <span>统计币种</span>
+      <span>{t('统计币种')}</span>
       <SelectField
-        label="统计币种"
+        label={t('统计币种')}
         value={currency}
         onChange={(value) => chooseCurrency(value as Currency)}
-        options={currencies.map((c) => ({ value: c, label: currencyNames[c] }))}
+        options={currencies.map((c) => ({ value: c, label: t(currencyNames[c]) }))}
       />
     </label>
   )
@@ -495,10 +498,10 @@ export function App() {
     const paused = current.filter((s) => !s.autoRenew).length
     const money = (amount: number | null) => (amount === null ? '—' : formatMoney(amount, currency))
     const emptyReason = !current.length
-      ? '还没有当前订阅。'
+      ? t('还没有当前订阅。')
       : !summary.count
-        ? `当前 ${current.length} 项订阅均已关闭续费，未计入预计支出。`
-        : '未来 30 天没有预计扣款。'
+        ? t('当前 {count} 项订阅均已关闭续费，未计入预计支出。', { count: current.length })
+        : t('未来 30 天没有预计扣款。')
     const attention = decisionAttention(
       data,
       snapshot?.decisions ?? [],
@@ -509,10 +512,12 @@ export function App() {
       <>
         <header className="page-head">
           <div>
-            <h1>每一笔订阅，心里有数。</h1>
+            <h1>{t('每一笔订阅，心里有数。')}</h1>
             <p>
               {formatDate(today)} ·{' '}
-              {current.length ? `已记录 ${current.length} 项当前订阅` : '把持续支出看清楚'}
+              {current.length
+                ? t('已记录 {count} 项当前订阅', { count: current.length })
+                : t('把持续支出看清楚')}
             </p>
           </div>
           {currencyPicker}
@@ -520,29 +525,44 @@ export function App() {
         {current.length > 0 && (
           <div className="overview-context">
             <span>
-              统一折算为 {currency} · {summary.count} 项续费订阅
-              {paused > 0 && ` · ${paused} 项续费已关闭，不计入预计支出`}
+              {t('统一折算为 {currency} · {count} 项续费订阅{value}', {
+                currency: currency,
+                count: summary.count,
+                value:
+                  paused > 0
+                    ? t(' · {paused} 项续费已关闭，不计入预计支出', { paused: paused })
+                    : ''
+              })}
             </span>
             {needsExchange && (
               <span className="exchange-status">
                 <span>
                   {ratesLoading
-                    ? '正在更新汇率…'
+                    ? t('正在更新汇率…')
                     : ratesError
                       ? rates
-                        ? '更新失败 · 使用缓存'
-                        : '暂缺汇率'
+                        ? t('更新失败 · 使用缓存')
+                        : t('暂缺汇率')
                       : rates
-                        ? `参考汇率 ${rates.date}${daysBetween(rates.date, today) > 7 ? ' · 缓存较旧' : ''}`
-                        : '等待汇率'}
+                        ? t('参考汇率 {date}{value}', {
+                            date: rates.date,
+                            value: daysBetween(rates.date, today) > 7 ? t(' · 缓存较旧') : ''
+                          })
+                        : t('等待汇率')}
                 </span>
-                <HelpTip label="汇率" placement="bottom">
-                  来源：Frankfurter / 欧洲央行。
-                  {rates
-                    ? `参考日期：${rates.date}；获取时间：${new Date(rates.fetchedAt).toLocaleString('zh-CN')}。`
-                    : '尚无本地汇率缓存。'}
-                  每天首次需要换算时更新，离线使用缓存。换算仅用于估算，不含银行手续费，原始订阅金额不变。
-                  {ratesError}
+                <HelpTip label={t('汇率')} placement="bottom">
+                  {t(
+                    '来源：Frankfurter / 欧洲央行。{value}每天首次需要换算时更新，离线使用缓存。换算仅用于估算，不含银行手续费，原始订阅金额不变。{ratesError}',
+                    {
+                      value: rates
+                        ? t('参考日期：{date}；获取时间：{value}。', {
+                            date: rates.date,
+                            value: new Date(rates.fetchedAt).toLocaleString(localeTag())
+                          })
+                        : t('尚无本地汇率缓存。'),
+                      ratesError: ratesError ? t(ratesError) : ''
+                    }
+                  )}
                 </HelpTip>
                 <button
                   className="text-button"
@@ -550,7 +570,7 @@ export function App() {
                   onClick={() => void refreshRates(true)}
                 >
                   <RefreshCw size={13} />
-                  刷新汇率
+                  {t('刷新汇率')}
                 </button>
               </span>
             )}
@@ -558,33 +578,36 @@ export function App() {
         )}
         {summary.missing.length > 0 && (
           <div className="exchange-notice" role="status">
-            {ratesLoading ? '正在获取' : '缺少'} {summary.missing.join('、')} → {currency}{' '}
-            汇率，完整汇总暂不可用。扣款明细保留原币金额。
+            {t('{value} {value2} → {currency} 汇率，完整汇总暂不可用。扣款明细保留原币金额。', {
+              value: ratesLoading ? t('正在获取') : t('缺少'),
+              value2: new Intl.ListFormat(localeTag()).format(summary.missing),
+              currency: currency
+            })}
           </div>
         )}
         <div className="stats">
           <div className="stat featured">
             <div className="stat-heading">
-              <span>本月实际支出</span>
+              <span>{t('本月实际支出')}</span>
               <small>
-                {actual.count} 笔已支付 · {currency}
+                {t('{count} 笔已支付 · {currency}', { count: actual.count, currency: currency })}
               </small>
             </div>
             <strong>{money(actual.total)}</strong>
           </div>
           <div className="stat">
             <div className="stat-heading">
-              <span>月均订阅费用</span>
-              <small title={`年度折算费用 ${money(summary.annual)}`}>
-                年度折算 {money(summary.annual)}
+              <span>{t('月均订阅费用')}</span>
+              <small title={t('年度折算费用 {amount}', { amount: money(summary.annual) })}>
+                {t('年度折算 {amount}', { amount: money(summary.annual) })}
               </small>
             </div>
             <strong>{money(summary.monthly)}</strong>
           </div>
           <div className="stat">
             <div className="stat-heading">
-              <span>未来 30 天预计扣款</span>
-              <small title={`${today} 至 ${addDays(today, 29)}`}>
+              <span>{t('未来 30 天预计扣款')}</span>
+              <small title={t('{today} 至 {value}', { today: today, value: addDays(today, 29) })}>
                 {today.slice(5)} — {addDays(today, 29).slice(5)}
               </small>
             </div>
@@ -601,19 +624,24 @@ export function App() {
         />
         {actual.missing > 0 && (
           <div className="exchange-notice" role="status">
-            本月有 {actual.missing}{' '}
-            笔已支付账单缺少汇率快照，完整实际支出暂不可用。可编辑支付记录填写实际扣款币种及金额。
+            {t(
+              '本月有 {missing} 笔已支付账单缺少汇率快照，完整实际支出暂不可用。可编辑支付记录填写实际扣款币种及金额。',
+              { missing: actual.missing }
+            )}
           </div>
         )}
         {pending.length > 0 && (
           <Panel
-            title="待确认账单"
+            title={t('待确认账单')}
             className="spaced pending-panel"
             extra={
               <button className="text-button" onClick={() => setAllPending(!allPending)}>
                 {allPending
-                  ? '收起'
-                  : `共 ${pending.length} 笔${pending.length > 3 ? ' · 查看全部' : ''}`}
+                  ? t('收起')
+                  : t('共 {count} 笔{count2}', {
+                      count: pending.length,
+                      count2: pending.length > 3 ? t(' · 查看全部') : ''
+                    })}
               </button>
             }
           >
@@ -628,22 +656,24 @@ export function App() {
         )}
         {attention.length > 0 && (
           <Panel
-            title="需要关注"
+            title={t('需要关注')}
             className="attention-panel"
-            extra={<span className="small muted">{attention.length} 项</span>}
+            extra={
+              <span className="small muted">{t('{count} 项', { count: attention.length })}</span>
+            }
           >
             {(allAttention ? attention : attention.slice(0, 4)).map((item) => (
               <button
                 key={item.subscription.id}
                 className="attention-item"
                 onClick={() => openDetail(item.subscription.id, 'overview')}
-                aria-label={`查看 ${item.subscription.name} 详情`}
+                aria-label={t('查看 {name} 详情', { name: item.subscription.name })}
               >
                 <Bell size={16} />
                 <span>
                   <strong>{item.subscription.name}</strong>
                   <small>
-                    {item.label} · {item.date}
+                    {t(item.label)} · {item.date}
                   </small>
                 </span>
                 <ChevronRight size={16} className="chevron" />
@@ -651,17 +681,17 @@ export function App() {
             ))}
             {attention.length > 4 && (
               <button className="text-button" onClick={() => setAllAttention(!allAttention)}>
-                {allAttention ? '收起' : `查看全部 ${attention.length} 项`}
+                {allAttention ? t('收起') : t('查看全部 {count} 项', { count: attention.length })}
               </button>
             )}
           </Panel>
         )}
         <div className="overview-columns">
           <Panel
-            title="即将扣款"
+            title={t('即将扣款')}
             extra={
               <button className="text-button" onClick={() => go('list')}>
-                全部订阅
+                {t('全部订阅')}
                 <ArrowRight size={14} />
               </button>
             }
@@ -679,10 +709,10 @@ export function App() {
                   emptyReason
                 ) : (
                   <>
-                    还没有订阅。
+                    {t('还没有订阅。')}
                     <br />
                     <button className="text-button" onClick={() => go('list')}>
-                      前往我的订阅
+                      {t('前往我的订阅')}
                       <ArrowRight size={14} />
                     </button>
                   </>
@@ -691,15 +721,15 @@ export function App() {
             )}
           </Panel>
           <Panel
-            title="钱花在哪儿"
+            title={t('钱花在哪儿')}
             extra={
               <SelectField
-                label="分类支出口径"
+                label={t('分类支出口径')}
                 value={categoryMode}
                 onChange={setCategoryMode}
                 options={[
-                  { value: 'forecast', label: '月均预计' },
-                  { value: 'actual', label: '本月实际' }
+                  { value: 'forecast', label: t('月均预计') },
+                  { value: 'actual', label: t('本月实际') }
                 ]}
               />
             }
@@ -711,7 +741,7 @@ export function App() {
                   amount > 0 && (
                     <div className="bar-row" key={c}>
                       <div>
-                        <span>{c}</span>
+                        <span>{t(c)}</span>
                         <span>{formatMoney(Math.round(amount), currency)}</span>
                       </div>
                       <div className="bar-track">
@@ -728,11 +758,11 @@ export function App() {
             {!categorySummary.monthly && (
               <Empty>
                 {categorySummary.monthly === null
-                  ? '补齐汇率后显示完整分类支出。'
+                  ? t('补齐汇率后显示完整分类支出。')
                   : categoryMode === 'actual'
-                    ? '本月暂无已确认的实际支出。'
+                    ? t('本月暂无已确认的实际支出。')
                     : summary.count
-                      ? '当前续费订阅金额为 0，暂无分类支出。'
+                      ? t('当前续费订阅金额为 0，暂无分类支出。')
                       : emptyReason}
               </Empty>
             )}
@@ -748,9 +778,9 @@ export function App() {
           />
         )}
         <Panel
-          title="近 6 个月实际支出"
+          title={t('近 6 个月实际支出')}
           className="spaced"
-          help="按实际支付日期统计，仅计入已确认支付的账单。缺少记录的月份不推断为零支出。"
+          help={t('按实际支付日期统计，仅计入已确认支付的账单。缺少记录的月份不推断为零支出。')}
           extra={<span className="small muted">{currency}</span>}
         >
           <SpendingTrend bills={records} currency={currency} today={today} />
@@ -774,7 +804,7 @@ export function App() {
     )
     visible.sort((a, b) =>
       sort === 'name'
-        ? a.name.localeCompare(b.name, 'zh-CN')
+        ? a.name.localeCompare(b.name, localeTag())
         : sort === 'next'
           ? (nextBills(a, today, 1, prices)[0]?.due ?? '9999').localeCompare(
               nextBills(b, today, 1, prices)[0]?.due ?? '9999'
@@ -788,19 +818,21 @@ export function App() {
       <>
         <header className="page-head">
           <div>
-            <h1>我的订阅</h1>
+            <h1>{t('我的订阅')}</h1>
             <p>
-              {data.filter((s) => s.status !== 'archived').length} 项当前订阅 · 记录每一份持续投入
+              {t('{count} 项当前订阅 · 记录每一份持续投入', {
+                count: data.filter((s) => s.status !== 'archived').length
+              })}
             </p>
           </div>
           <div className="page-actions">
-            <Button onClick={() => setCsvImportOpen(true)}>导入 CSV</Button>
+            <Button onClick={() => setCsvImportOpen(true)}>{t('导入 CSV')}</Button>
             <Button
               onClick={() =>
                 setCsvExport({ kind: 'subscriptions', subscriptionIds: visible.map((s) => s.id) })
               }
             >
-              导出
+              {t('导出')}
             </Button>
             {addButton}
           </div>
@@ -809,56 +841,59 @@ export function App() {
           <Input
             className="search-field"
             prefix={<Search size={17} aria-hidden="true" />}
-            aria-label="搜索订阅"
-            placeholder="搜索订阅名称…"
+            aria-label={t('搜索订阅')}
+            placeholder={t('搜索订阅名称…')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <SelectField
-            label="分类筛选"
-            value={category}
+            label={t('分类筛选')}
+            value={t(category)}
             onChange={setCategory}
-            options={['全部分类', ...categories].map((c) => ({ value: c, label: c }))}
+            options={['全部分类', ...categories].map((c) => ({ value: c, label: t(c) }))}
           />
           <SelectField
-            label="状态筛选"
+            label={t('状态筛选')}
             value={status}
             onChange={setStatus}
             options={[
-              { value: 'current', label: '当前订阅' },
-              { value: 'archived', label: '已归档' },
-              { value: 'all', label: '全部状态' }
+              { value: 'current', label: t('当前订阅') },
+              { value: 'archived', label: t('已归档') },
+              { value: 'all', label: t('全部状态') }
             ]}
           />
         </div>
         <div className="list-extra-tools">
           <SelectField
-            label="续费决策筛选"
+            label={t('续费决策筛选')}
             value={decisionFilter}
             onChange={setDecisionFilter}
             options={[
-              { value: 'all', label: '全部续费决定' },
-              ...Object.entries(decisionNames).map(([value, label]) => ({ value, label }))
+              { value: 'all', label: t('全部续费决定') },
+              ...Object.entries(decisionNames).map(([value, label]) => ({ value, label: t(label) }))
             ]}
           />
           <SelectField
-            label="使用频率筛选"
+            label={t('使用频率筛选')}
             value={frequencyFilter}
             onChange={setFrequencyFilter}
             options={[
-              { value: 'all', label: '全部使用频率' },
-              ...Object.entries(frequencyNames).map(([value, label]) => ({ value, label }))
+              { value: 'all', label: t('全部使用频率') },
+              ...Object.entries(frequencyNames).map(([value, label]) => ({
+                value,
+                label: t(label)
+              }))
             ]}
           />
           <SelectField
-            label="订阅排序"
+            label={t('订阅排序')}
             value={sort}
             onChange={setSort}
             options={[
-              { value: 'recent', label: '最近更新' },
-              { value: 'name', label: '名称顺序' },
-              { value: 'next', label: '下次扣款' },
-              { value: 'cost', label: '月均费用从高到低' }
+              { value: 'recent', label: t('最近更新') },
+              { value: 'name', label: t('名称顺序') },
+              { value: 'next', label: t('下次扣款') },
+              { value: 'cost', label: t('月均费用从高到低') }
             ]}
           />
         </div>
@@ -875,7 +910,7 @@ export function App() {
                 <button
                   className="subscription-row"
                   onClick={() => openDetail(s.id, 'list')}
-                  aria-label={`查看 ${s.name} 详情`}
+                  aria-label={t('查看 {name} 详情', { name: s.name })}
                 >
                   <SubscriptionAvatar {...s} />
                   <span className="row-info">
@@ -884,8 +919,8 @@ export function App() {
                       <Status subscription={s} />
                     </span>
                     <small>
-                      {s.category}
-                      {next ? ` · ${formatDate(next.due)} 预计扣款` : ''}
+                      {t(s.category)}
+                      {next ? t(' · {date} 预计扣款', { date: formatDate(next.due) }) : ''}
                       {!s.autoRenew && s.status !== 'archived'
                         ? ` · ${accessLabel(s, today)}${s.accessEndsOn ? `（${s.accessEndsOn}）` : ''}`
                         : ''}
@@ -893,7 +928,7 @@ export function App() {
                   </span>
                   <span className="row-price">
                     <strong>{formatMoney(s.amountMinor, s.currency)}</strong>
-                    <small>/ {cycleLabel(s).slice(1)}</small>
+                    <small> · {cycleLabel(s)}</small>
                   </span>
                   <ChevronRight size={17} className="chevron" />
                 </button>
@@ -901,9 +936,9 @@ export function App() {
                   trigger={['click']}
                   menu={{
                     items: [
-                      { key: 'used', label: '今天用过' },
-                      { key: 'keep', label: '继续保留' },
-                      { key: 'consider', label: '考虑取消' }
+                      { key: 'used', label: t('今天用过') },
+                      { key: 'keep', label: t('继续保留') },
+                      { key: 'consider', label: t('考虑取消') }
                     ],
                     onClick: ({ key }) =>
                       void perform(async () => {
@@ -927,7 +962,7 @@ export function App() {
                 >
                   <Button
                     type="text"
-                    aria-label={`${s.name} 快捷操作`}
+                    aria-label={t('{name} 快捷操作', { name: s.name })}
                     icon={<MoreHorizontal size={17} />}
                   />
                 </Dropdown>
@@ -939,8 +974,8 @@ export function App() {
           <div className="panel">
             <Empty>
               {data.length
-                ? '没有符合条件的订阅，试试调整搜索或筛选。'
-                : '点击右上角“新增订阅”，开始记录第一项。'}
+                ? t('没有符合条件的订阅，试试调整搜索或筛选。')
+                : t('点击右上角“新增订阅”，开始记录第一项。')}
             </Empty>
           </div>
         )}
@@ -961,85 +996,89 @@ export function App() {
       <>
         <button className="back" onClick={() => go(from)}>
           <ArrowLeft size={16} />
-          返回{pageNames[from]}
+          {t('返回{page}', { page: t(pageNames[from]) })}
         </button>
         <header className="page-head">
           <div className="detail-title">
             <SubscriptionAvatar {...s} large />
             <div>
               <h1>{s.name}</h1>
-              <p>{s.category} · 订阅详情</p>
+              <p>{t('{category} · 订阅详情', { category: t(s.category) })}</p>
             </div>
           </div>
           <button className="primary" onClick={() => setRoute({ page: 'edit', id: s.id, from })}>
             <Pencil size={16} />
-            编辑订阅
+            {t('编辑订阅')}
           </button>
         </header>
         <div className="detail-grid">
           <Panel
-            title="费用与周期"
+            title={t('费用与周期')}
             extra={
               <button className="text-button" onClick={() => setPriceTarget(s)}>
-                调整价格
+                {t('调整价格')}
               </button>
             }
           >
             <div className="detail-price">
               {formatMoney(s.amountMinor, s.currency)}
-              <small> / {cycleLabel(s).slice(1)}</small>
+              <small> · {cycleLabel(s)}</small>
             </div>
             <dl className="facts">
               <div>
-                <dt>计费周期</dt>
+                <dt>{t('计费周期')}</dt>
                 <dd>{cycleLabel(s)}</dd>
               </div>
               <div>
-                <dt>折合月均</dt>
+                <dt>{t('折合月均')}</dt>
                 <dd>{formatMoney(Math.round(monthlyMinor(s)), s.currency)}</dd>
               </div>
               <div>
-                <dt>年度折算</dt>
+                <dt>{t('年度折算')}</dt>
                 <dd>{formatMoney(Math.round(monthlyMinor(s) * 12), s.currency)}</dd>
               </div>
               <div>
-                <dt>计费基准日</dt>
+                <dt>{t('计费基准日')}</dt>
                 <dd>{formatDate(s.anchorDate)}</dd>
               </div>
             </dl>
-            <p className="footnote">按当前价格折算；不代表已支付的历史账单。</p>
+            <p className="footnote">{t('按当前价格折算；不代表已支付的历史账单。')}</p>
           </Panel>
-          <Panel title="订阅状态" extra={<Status subscription={s} />}>
+          <Panel title={t('订阅状态')} extra={<Status subscription={s} />}>
             <dl className="facts">
               <div>
-                <dt>自动续费</dt>
-                <dd>{s.autoRenew && s.status !== 'archived' ? '已开启' : '已关闭'}</dd>
+                <dt>{t('自动续费')}</dt>
+                <dd>{s.autoRenew && s.status !== 'archived' ? t('已开启') : t('已关闭')}</dd>
               </div>
               <div>
-                <dt>下次预计扣款</dt>
-                <dd>{next ? formatDate(next.due) : '暂无计划'}</dd>
+                <dt>{t('下次预计扣款')}</dt>
+                <dd>{next ? formatDate(next.due) : t('暂无计划')}</dd>
               </div>
               <div>
-                <dt>权益到期日</dt>
-                <dd>{s.accessEndsOn ? formatDate(s.accessEndsOn) : '到期日未记录'}</dd>
+                <dt>{t('权益到期日')}</dt>
+                <dd>{s.accessEndsOn ? formatDate(s.accessEndsOn) : t('到期日未记录')}</dd>
               </div>
               {s.accessEndsOn && (
                 <div>
-                  <dt>剩余权益</dt>
+                  <dt>{t('剩余权益')}</dt>
                   <dd>{accessLabel(s, today)}</dd>
                 </div>
               )}
               <div>
-                <dt>下次预计金额</dt>
+                <dt>{t('下次预计金额')}</dt>
                 <dd>{next ? formatMoney(next.amountMinor, next.currency) : '—'}</dd>
               </div>
               <div>
-                <dt>提醒时间</dt>
-                <dd>{s.reminderDays ? `提前 ${s.reminderDays} 天` : '扣款当天'}</dd>
+                <dt>{t('提醒时间')}</dt>
+                <dd>
+                  {s.reminderDays
+                    ? t('提前 {reminderDays} 天', { reminderDays: s.reminderDays })
+                    : t('扣款当天')}
+                </dd>
               </div>
               <div>
-                <dt>桌面通知</dt>
-                <dd>{snapshot?.settings.notificationsEnabled ? '已开启' : '未开启'}</dd>
+                <dt>{t('桌面通知')}</dt>
+                <dd>{snapshot?.settings.notificationsEnabled ? t('已开启') : t('未开启')}</dd>
               </div>
             </dl>
           </Panel>
@@ -1066,15 +1105,15 @@ export function App() {
                       {formatDate(bill.due)}
                       <small>
                         {i === 0 && s.status === 'trial' && bill.due === s.anchorDate
-                          ? '试用结束后首笔扣款'
-                          : '订阅续费'}
+                          ? t('试用结束后首笔扣款')
+                          : t('订阅续费')}
                       </small>
                     </span>
                     <strong>{formatMoney(bill.amountMinor, bill.currency)}</strong>
                   </div>
                 ))
               ) : (
-                <Empty>没有后续扣款计划。</Empty>
+                <Empty>{t('没有后续扣款计划。')}</Empty>
               )}
             </>
           }
@@ -1089,7 +1128,7 @@ export function App() {
           busy={busy}
         />
         {(s.notes || s.website) && (
-          <Panel title="补充信息" className="spaced">
+          <Panel title={t('补充信息')} className="spaced">
             {s.notes && <p className="notes">{s.notes}</p>}
             {s.website && (
               <button
@@ -1102,28 +1141,32 @@ export function App() {
                 }
               >
                 <ExternalLink size={16} />
-                打开服务商网站
+                {t('打开服务商网站')}
               </button>
             )}
           </Panel>
         )}
         <div className="detail-footer">
-          <span className="small muted">最近更新：{formatDate(s.updatedAt.slice(0, 10))}</span>
+          <span className="small muted">
+            {t('最近更新：{date}', { date: formatDate(s.updatedAt.slice(0, 10)) })}
+          </span>
           {s.status !== 'archived' && (
             <button className="text-button muted" onClick={() => setArchiveId(s.id)}>
               <Archive size={15} />
-              归档订阅
+              {t('归档订阅')}
             </button>
           )}
         </div>
         {archiveId === s.id && (
           <div className="confirmation" role="alert">
             <div>
-              <strong>将「{s.name}」移入归档？</strong>
-              <p>历史账单和实际支出会保留，后续预计扣款将停止。服务商处的实际续费需另行取消。</p>
+              <strong>{t('将「{name}」移入归档？', { name: s.name })}</strong>
+              <p>
+                {t('历史账单和实际支出会保留，后续预计扣款将停止。服务商处的实际续费需另行取消。')}
+              </p>
             </div>
             <button className="secondary" disabled={busy} onClick={() => setArchiveId(null)}>
-              保留
+              {t('保留')}
             </button>
             <button
               className="primary"
@@ -1133,11 +1176,11 @@ export function App() {
                   unwrap(await window.desktop.archive(s.id))
                   await reload()
                   setArchiveId(null)
-                  setNotice('已归档，可从编辑页面恢复。')
+                  setNotice(t('已归档，可从编辑页面恢复。'))
                 })
               }
             >
-              确认归档
+              {t('确认归档')}
             </button>
           </div>
         )}
@@ -1162,38 +1205,36 @@ export function App() {
       <>
         <header className="page-head">
           <div>
-            <h1>扣款日历</h1>
-            <p>查看预计扣款与账单确认状态</p>
+            <h1>{t('扣款日历')}</h1>
+            <p>{t('查看预计扣款与账单确认状态')}</p>
           </div>
           <label className="currency-picker">
-            <span>筛选币种</span>
+            <span>{t('筛选币种')}</span>
             <SelectField
-              label="筛选币种"
+              label={t('筛选币种')}
               value={calendarCurrency}
               onChange={(value) => setCalendarCurrency(value as Currency)}
-              options={currencies.map((c) => ({ value: c, label: currencyNames[c] }))}
+              options={currencies.map((c) => ({ value: c, label: t(currencyNames[c]) }))}
             />
           </label>
         </header>
         <div className="calendar-view">
           <div className="calendar-layout">
-            <section className="panel calendar-panel" aria-label="月度扣款日历">
+            <section className="panel calendar-panel" aria-label={t('月度扣款日历')}>
               <div className="calendar-head">
                 <div>
                   <button
                     className="icon-button"
-                    aria-label="上个月"
+                    aria-label={t('上个月')}
                     disabled={month <= '1970-01'}
                     onClick={() => shift(-1)}
                   >
                     <ChevronLeft size={18} />
                   </button>
-                  <h2>
-                    {year}年{number}月
-                  </h2>
+                  <h2>{t('{year}年{number}月', { year: year, number: number })}</h2>
                   <button
                     className="icon-button"
-                    aria-label="下个月"
+                    aria-label={t('下个月')}
                     disabled={month >= '2100-12'}
                     onClick={() => shift(1)}
                   >
@@ -1208,11 +1249,11 @@ export function App() {
                     setSelectedDate(null)
                   }}
                 >
-                  本月
+                  {t('本月')}
                 </Button>
               </div>
               <div className="calendar-grid">
-                {['一', '二', '三', '四', '五', '六', '日'].map((w) => (
+                {[t('一'), t('二'), t('三'), t('四'), t('五'), t('六'), t('日')].map((w) => (
                   <div className="weekday" key={w}>
                     {w}
                   </div>
@@ -1235,8 +1276,16 @@ export function App() {
                       className={`day ${date === today ? 'today' : ''} ${items.length ? 'has-bills' : ''}`}
                       aria-pressed={selectedDate === date}
                       aria-current={date === today ? 'date' : undefined}
-                      aria-label={`${date}，${items.length}笔扣款${items.length ? `，合计${amount}` : ''}`}
-                      title={items.length ? `${items.length}笔扣款 · ${amount}` : '暂无预计扣款'}
+                      aria-label={t('{date}，{count}笔扣款{count2}', {
+                        date: date,
+                        count: items.length,
+                        count2: items.length ? t('，合计{amount}', { amount: amount }) : ''
+                      })}
+                      title={
+                        items.length
+                          ? t('{count}笔扣款 · {amount}', { count: items.length, amount: amount })
+                          : t('暂无预计扣款')
+                      }
                       onClick={() => setSelectedDate(selectedDate === date ? null : date)}
                     >
                       <span className="day-number">
@@ -1259,34 +1308,39 @@ export function App() {
               <div className="calendar-legend">
                 <span>
                   <i className="status-dot" />
-                  预计
+                  {t('预计')}
                 </span>
                 <span>
                   <i className="status-dot pending" />
-                  待确认
+                  {t('待确认')}
                 </span>
                 <span>
                   <i className="status-dot paid" />
-                  已支付
+                  {t('已支付')}
                 </span>
                 <span>
                   <i className="status-dot skipped" />
-                  已跳过（不计入合计）
+                  {t('已跳过（不计入合计）')}
                 </span>
               </div>
             </section>
             <Panel
               className="calendar-details"
-              title={selectedDate ? `${formatDate(selectedDate)}的扣款` : '本月扣款计划'}
+              title={
+                selectedDate
+                  ? t('{date}的扣款', { date: formatDate(selectedDate) })
+                  : t('本月扣款计划')
+              }
               extra={
                 <span className="small muted">
-                  合计{' '}
-                  {formatMoney(
-                    shown
-                      .filter((b) => b.status !== 'skipped')
-                      .reduce((n, b) => n + b.amountMinor, 0),
-                    currency
-                  )}
+                  {t('合计 {amount}', {
+                    amount: formatMoney(
+                      shown
+                        .filter((b) => b.status !== 'skipped')
+                        .reduce((n, b) => n + b.amountMinor, 0),
+                      currency
+                    )
+                  })}
                 </span>
               }
             >
@@ -1295,13 +1349,15 @@ export function App() {
                   className="text-button calendar-reset"
                   onClick={() => setSelectedDate(null)}
                 >
-                  查看整月计划
+                  {t('查看整月计划')}
                 </button>
               )}
               {shown.length ? (
                 <BillRows bills={shown} onOpen={(id) => openDetail(id, 'calendar')} />
               ) : (
-                <Empty>{selectedDate ? '所选日期没有预计扣款。' : '本月没有预计扣款。'}</Empty>
+                <Empty>
+                  {selectedDate ? t('所选日期没有预计扣款。') : t('本月没有预计扣款。')}
+                </Empty>
               )}
             </Panel>
           </div>
@@ -1319,7 +1375,7 @@ export function App() {
         await window.desktop.updateBill({ id: bill.id, expectedUpdatedAt: bill.updatedAt, status })
       )
       await reload()
-      setNotice(status === 'pending' ? '账单已恢复为待确认。' : '已跳过本期账单。')
+      setNotice(status === 'pending' ? t('账单已恢复为待确认。') : t('已跳过本期账单。'))
     })
   }
   function settings() {
@@ -1342,11 +1398,11 @@ export function App() {
           <button
             className="sidebar-toggle"
             onClick={toggle}
-            aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
+            aria-label={collapsed ? t('展开侧栏') : t('收起侧栏')}
             aria-expanded={!collapsed}
             aria-controls="main-navigation"
             aria-keyshortcuts="Control+B Meta+B"
-            title={`${collapsed ? '展开' : '收起'}侧栏 (Ctrl+B)`}
+            title={t('{value}侧栏 (Ctrl+B)', { value: collapsed ? t('展开') : t('收起') })}
           >
             {collapsed ? (
               <ChevronRight size={16} aria-hidden="true" />
@@ -1366,19 +1422,19 @@ export function App() {
             onPage={go}
             onNew={() => setRoute({ page: 'edit', from: 'list' })}
           />
-          <nav id="main-navigation" aria-label="主导航">
+          <nav id="main-navigation" aria-label={t('主导航')}>
             {navItems.map(({ page, icon: Icon }) => (
               <button
                 key={page}
-                aria-label={pageNames[page]}
-                title={collapsed ? pageNames[page] : undefined}
+                aria-label={t(pageNames[page])}
+                title={collapsed ? t(pageNames[page]) : undefined}
                 aria-current={currentPage === page ? 'page' : undefined}
                 onClick={() => go(page)}
               >
                 <Icon size={19} aria-hidden="true" />
-                <span className="nav-label">{pageNames[page]}</span>
+                <span className="nav-label">{t(pageNames[page])}</span>
                 {page === 'settings' && updateAvailable && (
-                  <i className="update-dot" aria-hidden="true" title="有新版本可用" />
+                  <i className="update-dot" aria-hidden="true" title={t('有新版本可用')} />
                 )}
                 {page === 'list' && (
                   <small>{data.filter((s) => s.status !== 'archived').length}</small>
@@ -1386,7 +1442,8 @@ export function App() {
               </button>
             ))}
           </nav>
-          <div className="sidebar-bottom" title={collapsed ? '本地存储' : undefined}>
+          <LanguageMenu />
+          <div className="sidebar-bottom" title={collapsed ? t('本地存储') : undefined}>
             <span className="local-dot" />
             <div className="storage-label">
               <button
@@ -1396,16 +1453,16 @@ export function App() {
                   go('settings')
                 }}
               >
-                {syncLabel}
+                {t(syncLabel)}
               </button>
-              <small>你的订阅，你的数据。</small>
+              <small>{t('你的订阅，你的数据。')}</small>
             </div>
           </div>
           {securityEnabled && (
             <button
               className="sidebar-lock"
-              aria-label="锁定 Renewal"
-              title="锁定 Renewal"
+              aria-label={t('锁定 Renewal')}
+              title={t('锁定 Renewal')}
               onClick={() =>
                 void perform(async () => {
                   unwrap(await window.desktop.securityAction({ action: 'lock' }))
@@ -1413,17 +1470,17 @@ export function App() {
               }
             >
               <LockKeyhole size={16} />
-              <span>锁定</span>
+              <span>{t('锁定')}</span>
             </button>
           )}
         </aside>
         <main className={`main${route.page === 'settings' ? ' settings-main' : ''}`}>
           {error && (
             <div role="alert" className="error-banner">
-              <span>{error}</span>
+              <span>{translateMessage(error)}</span>
               <button
                 className="icon-button"
-                aria-label="关闭错误提示"
+                aria-label={t('关闭错误提示')}
                 onClick={() => setError('')}
               >
                 <X size={16} />
@@ -1441,10 +1498,10 @@ export function App() {
                     })
                   }
                 >
-                  重新加载
+                  {t('重新加载')}
                 </button>
               ) : (
-                '正在读取本地订阅…'
+                t('正在读取本地订阅…')
               )}
             </Empty>
           ) : route.page === 'overview' ? (
@@ -1475,9 +1532,9 @@ export function App() {
               detail(selected, route.from)
             ) : (
               <Empty>
-                订阅不存在。
+                {t('订阅不存在。')}
                 <button className="text-button" onClick={() => go('list')}>
-                  返回列表
+                  {t('返回列表')}
                 </button>
               </Empty>
             )
@@ -1492,7 +1549,7 @@ export function App() {
                   const item = unwrap(await window.desktop.save(input, route.id))
                   await reload()
                   openDetail(item.id, route.from)
-                  setNotice('订阅已保存。')
+                  setNotice(t('订阅已保存。'))
                 })
               }
             />
@@ -1505,7 +1562,7 @@ export function App() {
               onClose={() => setBudgetMonth(null)}
               onSaved={async () => {
                 await reload()
-                setNotice('预算已保存。')
+                setNotice(t('预算已保存。'))
               }}
             />
           )}
@@ -1531,7 +1588,7 @@ export function App() {
               onClose={() => setBillTarget(null)}
               onSaved={async () => {
                 await reload()
-                setNotice('账单已保存。')
+                setNotice(t('账单已保存。'))
               }}
             />
           )}
@@ -1541,14 +1598,14 @@ export function App() {
               onClose={() => setPriceTarget(null)}
               onSaved={async () => {
                 await reload()
-                setNotice('价格计划已保存。')
+                setNotice(t('价格计划已保存。'))
               }}
             />
           )}
           {notice && (
             <div className="toast" role="status">
               <Check size={16} />
-              {notice}
+              {translateMessage(notice)}
             </div>
           )}
         </main>
@@ -1581,7 +1638,7 @@ function SubscriptionForm({
       const value = unwrap(await window.desktop.pickIcon())
       if (value) setIcon(value)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '读取图标失败，请重试。')
+      setError(e instanceof Error ? translateMessage(e.message) : t('读取图标失败，请重试。'))
     } finally {
       setPickingIcon(false)
     }
@@ -1592,7 +1649,7 @@ function SubscriptionForm({
     const values = new FormData(event.currentTarget)
     const amountMinor = s ? s.amountMinor : parseAmount(String(values.get('amount')))
     if (amountMinor === null) {
-      setError('金额请填写最多两位小数，范围为 0—9,999,999.99。')
+      setError(t('金额请填写最多两位小数，范围为 0—9,999,999.99。'))
       return
     }
     const raw = {
@@ -1614,7 +1671,7 @@ function SubscriptionForm({
     if (raw.status === 'archived') raw.autoRenew = false
     const result = subscriptionInputSchema.safeParse(raw)
     if (!result.success) {
-      setError(result.error.issues.map((i) => i.message).join('；'))
+      setError(result.error.issues.map((i) => translateMessage(i.message)).join('；'))
       return
     }
     setError('')
@@ -1627,12 +1684,12 @@ function SubscriptionForm({
           className="form-back"
           disabled={busy}
           onClick={onCancel}
-          aria-label={s ? '返回订阅详情' : '返回我的订阅'}
-          title={s ? '返回订阅详情' : '返回我的订阅'}
+          aria-label={s ? t('返回订阅详情') : t('返回我的订阅')}
+          title={s ? t('返回订阅详情') : t('返回我的订阅')}
         >
           <ArrowLeft size={18} aria-hidden="true" />
         </button>
-        <h1>{s ? '编辑订阅' : '新增订阅'}</h1>
+        <h1>{s ? t('编辑订阅') : t('新增订阅')}</h1>
       </header>
       <form className="subscription-form panel" onSubmit={submit}>
         <fieldset disabled={busy}>
@@ -1647,7 +1704,7 @@ function SubscriptionForm({
                   loading={pickingIcon}
                   onClick={() => void pickIcon()}
                 >
-                  {icon ? '更换图标' : '上传图标'}
+                  {icon ? t('更换图标') : t('上传图标')}
                 </Button>
                 {icon && (
                   <Button
@@ -1656,32 +1713,32 @@ function SubscriptionForm({
                     disabled={busy || pickingIcon}
                     onClick={() => setIcon(undefined)}
                   >
-                    移除图标
+                    {t('移除图标')}
                   </Button>
                 )}
               </div>
-              <small>PNG / JPG，最大 5 MB · 图片保存在本机</small>
+              <small>{t('PNG / JPG，最大 5 MB · 图片保存在本机')}</small>
             </div>
           </div>
           <div className="form-grid">
             <label className="full">
-              订阅名称
+              {t('订阅名称')}
               <Input
                 name="name"
                 disabled={busy}
                 required
                 maxLength={80}
-                placeholder="例如：音乐会员"
+                placeholder={t('例如：音乐会员')}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 autoFocus
               />
             </label>
             <label>
-              金额
+              {t('金额')}
               <InputNumber<string>
                 name="amount"
-                aria-label="金额"
+                aria-label={t('金额')}
                 disabled={busy || !!s}
                 inputMode="decimal"
                 stringMode
@@ -1691,39 +1748,39 @@ function SubscriptionForm({
                 max="9999999.99"
                 step="0.01"
                 required
-                title="请输入最多两位小数的非负金额"
+                title={t('请输入最多两位小数的非负金额')}
                 placeholder="0.00"
                 defaultValue={s ? (s.amountMinor / 100).toFixed(2) : ''}
               />
             </label>
             <label>
-              币种
+              {t('币种')}
               <SelectField
-                label="币种"
+                label={t('币种')}
                 name="currency"
                 defaultValue={s?.currency || 'CNY'}
                 disabled={busy || !!s}
-                options={currencies.map((c) => ({ value: c, label: currencyNames[c] }))}
+                options={currencies.map((c) => ({ value: c, label: t(currencyNames[c]) }))}
               />
             </label>
             <label>
-              周期单位
+              {t('周期单位')}
               <SelectField
-                label="周期单位"
+                label={t('周期单位')}
                 name="cycle"
                 defaultValue={s?.cycle || 'month'}
                 disabled={busy}
                 options={[
-                  { value: 'month', label: '月' },
-                  { value: 'year', label: '年' }
+                  { value: 'month', label: t('月') },
+                  { value: 'year', label: t('年') }
                 ]}
               />
             </label>
             <label>
-              每隔多少个周期
+              {t('每隔多少个周期')}
               <InputNumber
                 name="interval"
-                aria-label="每隔多少个周期"
+                aria-label={t('每隔多少个周期')}
                 disabled={busy}
                 inputMode="numeric"
                 changeOnBlur={false}
@@ -1735,10 +1792,10 @@ function SubscriptionForm({
               />
             </label>
             <label>
-              计费基准日 / 首次扣款日
+              {t('计费基准日 / 首次扣款日')}
               <DatePicker
                 name="anchorDate"
-                aria-label="计费基准日 / 首次扣款日"
+                aria-label={t('计费基准日 / 首次扣款日')}
                 disabled={busy}
                 format="YYYY-MM-DD"
                 minDate={dayjs('1970-01-01')}
@@ -1756,44 +1813,47 @@ function SubscriptionForm({
               />
             </label>
             <label>
-              分类
+              {t('分类')}
               <SelectField
-                label="分类"
+                label={t('分类')}
                 name="category"
                 defaultValue={s?.category || '效率工具'}
                 disabled={busy}
-                options={categories.map((c) => ({ value: c, label: c }))}
+                options={categories.map((c) => ({ value: c, label: t(c) }))}
               />
             </label>
             <label>
-              订阅阶段
+              {t('订阅阶段')}
               <SelectField
-                label="订阅阶段"
+                label={t('订阅阶段')}
                 name="status"
                 defaultValue={s?.status || 'active'}
                 disabled={busy}
                 options={[
-                  { value: 'active', label: '付费订阅' },
-                  { value: 'trial', label: '免费试用' },
-                  { value: 'archived', label: '已归档' }
+                  { value: 'active', label: t('付费订阅') },
+                  { value: 'trial', label: t('免费试用') },
+                  { value: 'archived', label: t('已归档') }
                 ]}
               />
             </label>
             <label>
-              提醒时间
+              {t('提醒时间')}
               <SelectField
-                label="提醒时间"
+                label={t('提醒时间')}
                 name="reminderDays"
                 defaultValue={String(s?.reminderDays ?? 3)}
                 disabled={busy}
                 options={[
-                  { value: '0', label: '扣款当天' },
-                  ...[1, 3, 7, 14].map((n) => ({ value: String(n), label: `提前 ${n} 天` }))
+                  { value: '0', label: t('扣款当天') },
+                  ...[1, 3, 7, 14].map((n) => ({
+                    value: String(n),
+                    label: t('提前 {n} 天', { n: n })
+                  }))
                 ]}
               />
             </label>
             <label className="full">
-              服务商网址（可选）
+              {t('服务商网址（可选）')}
               <Input
                 name="website"
                 disabled={busy}
@@ -1804,38 +1864,38 @@ function SubscriptionForm({
               />
             </label>
             <label className="full">
-              备注（可选）
+              {t('备注（可选）')}
               <Input.TextArea
                 name="notes"
                 disabled={busy}
                 maxLength={2000}
                 rows={3}
-                placeholder="套餐内容、使用频率，或取消续费的位置…"
+                placeholder={t('套餐内容、使用频率，或取消续费的位置…')}
                 defaultValue={s?.notes || ''}
               />
             </label>
           </div>
           {s && (
             <p className="footnote">
-              金额与币种请在订阅详情中使用“调整价格”，可设置生效日期并保留历史价格。
+              {t('金额与币种请在订阅详情中使用“调整价格”，可设置生效日期并保留历史价格。')}
             </p>
           )}
           <label className="check-row">
             <Switch
-              aria-label="自动续费"
+              aria-label={t('自动续费')}
               checked={autoRenew}
               onChange={setAutoRenew}
               disabled={busy}
             />
             {autoRenew && <input name="autoRenew" type="hidden" value="on" />}
-            {autoRenew ? '自动续费已开启' : '自动续费已关闭'}
+            {autoRenew ? t('自动续费已开启') : t('自动续费已关闭')}
           </label>
           <div className="access-date-field" hidden={autoRenew && !hasAccessDate}>
             <label>
-              <span>权益到期日（可选）</span>
+              <span>{t('权益到期日（可选）')}</span>
               <DatePicker
                 name="accessEndsOn"
-                aria-label="权益到期日"
+                aria-label={t('权益到期日')}
                 disabled={busy}
                 format="YYYY-MM-DD"
                 minDate={dayjs('1970-01-01')}
@@ -1848,27 +1908,31 @@ function SubscriptionForm({
                   if (event.key === 'Enter') event.preventDefault()
                 }}
                 suffixIcon={<CalendarDays size={16} />}
-                placeholder="选择服务可使用至哪一天"
+                placeholder={t('选择服务可使用至哪一天')}
               />
             </label>
-            <HelpTip label="权益到期日">
-              关闭续费后，服务可能仍可使用到某一天。填写此日期可以查看剩余权益并接收到期提醒；留空时不推算。
+            <HelpTip label={t('权益到期日')}>
+              {t(
+                '关闭续费后，服务可能仍可使用到某一天。填写此日期可以查看剩余权益并接收到期提醒；留空时不推算。'
+              )}
             </HelpTip>
           </div>
           <p className="footnote">
-            试用订阅请将基准日设为试用结束后的首次扣款日。修改续费开关只影响本地账本，实际取消需到服务商处操作。
+            {t(
+              '试用订阅请将基准日设为试用结束后的首次扣款日。修改续费开关只影响本地账本，实际取消需到服务商处操作。'
+            )}
           </p>
           {error && (
             <div className="error-banner" role="alert">
-              {error}
+              {translateMessage(error)}
             </div>
           )}
           <div className="form-actions">
             <Button disabled={busy} onClick={onCancel}>
-              {s ? '取消编辑' : '取消'}
+              {s ? t('取消编辑') : t('取消')}
             </Button>
             <Button htmlType="submit" type="primary" loading={busy} disabled={pickingIcon}>
-              {busy ? '正在保存…' : s ? '保存修改' : '添加订阅'}
+              {busy ? t('正在保存…') : s ? t('保存修改') : t('添加订阅')}
             </Button>
           </div>
         </fieldset>

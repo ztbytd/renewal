@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { app, BrowserWindow, dialog, Menu, nativeImage, Tray } from 'electron'
 import { join } from 'node:path'
 import type { Settings } from '../shared/model'
@@ -24,15 +25,7 @@ export class DesktopLifecycle {
       .resize({ width: 20, height: 20 })
     try {
       this.tray = new Tray(image)
-      this.tray.setToolTip('Renewal · 订阅与到期提醒')
-      this.tray.setContextMenu(
-        Menu.buildFromTemplate([
-          { label: '打开 Renewal', click: () => this.show() },
-          { label: '添加订阅', click: () => this.show(true) },
-          { type: 'separator' },
-          { label: '退出应用', click: () => app.quit() }
-        ])
-      )
+      this.refreshLanguage()
       this.tray.on('double-click', () => this.show())
     } catch (error) {
       console.error('Tray unavailable', error)
@@ -55,6 +48,18 @@ export class DesktopLifecycle {
       this.tray = null
     })
   }
+  refreshLanguage(): void {
+    if (!this.tray) return
+    this.tray.setToolTip(t('Renewal · 订阅与到期提醒'))
+    this.tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: t('打开 Renewal'), click: () => this.show() },
+        { label: t('添加订阅'), click: () => this.show(true) },
+        { type: 'separator' },
+        { label: t('退出应用'), click: () => app.quit() }
+      ])
+    )
+  }
   attach(window: BrowserWindow): void {
     window.on('close', (event) => {
       if (this.quitting) return
@@ -73,13 +78,15 @@ export class DesktopLifecycle {
       void dialog
         .showMessageBox(window, {
           type: 'question',
-          title: '关闭 Renewal',
-          message: '关闭窗口后如何运行？',
-          detail: '后台运行会保留托盘图标并继续发送提醒。退出应用将停止提醒。',
-          buttons: this.tray ? ['后台运行', '退出应用', '取消'] : ['退出应用', '取消'],
+          title: t('关闭 Renewal'),
+          message: t('关闭窗口后如何运行？'),
+          detail: t('后台运行会保留托盘图标并继续发送提醒。退出应用将停止提醒。'),
+          buttons: this.tray
+            ? [t('后台运行'), t('退出应用'), t('取消')]
+            : [t('退出应用'), t('取消')],
           defaultId: 0,
           cancelId: this.tray ? 2 : 1,
-          checkboxLabel: '记住我的选择',
+          checkboxLabel: t('记住我的选择'),
           checkboxChecked: false
         })
         .then((result) => {
@@ -118,7 +125,7 @@ export class DesktopLifecycle {
   }
   updateLogin(previous: Settings, next: Settings): void {
     if (previous.launchAtLogin === next.launchAtLogin) return
-    if (!this.startupSupported) throw new Error('开机启动请在 Windows 安装版中设置。')
+    if (!this.startupSupported) throw new Error(t('开机启动请在 Windows 安装版中设置。'))
     app.setLoginItemSettings({
       openAtLogin: next.launchAtLogin,
       path: process.execPath,

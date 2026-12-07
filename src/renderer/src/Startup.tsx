@@ -1,3 +1,5 @@
+import { t, localeTag, translateMessage } from '../../shared/i18n'
+import { useI18n, LanguageMenu } from './i18n'
 import { UnlockPage } from './SecuritySettings'
 import type { SecurityStatus } from '../../shared/vault-model'
 import { useEffect, useState } from 'react'
@@ -7,6 +9,7 @@ import type { RecoveryState } from '../../shared/operations-model'
 import { App } from './App'
 
 export function Startup() {
+  useI18n()
   const [security, setSecurity] = useState<SecurityStatus | null>(null)
   const refreshSecurity = () =>
     void window.desktop
@@ -30,7 +33,7 @@ export function Startup() {
         if (result.ok) setState(result.data)
         else setError(result.error)
       })
-      .catch(() => setError('无法读取启动状态，请重新启动 Renewal。'))
+      .catch(() => setError(t('无法读取启动状态，请重新启动 Renewal。')))
   }, [])
   async function action(value: 'retry' | 'directory' | 'restore', id?: string) {
     setBusy(true)
@@ -39,42 +42,60 @@ export function Startup() {
       const result = await window.desktop.recoveryAction(value, id)
       if (!result.ok) throw new Error(result.error)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '恢复失败，请重试。')
+      setError(e instanceof Error ? e.message : t('恢复失败，请重试。'))
     } finally {
       setBusy(false)
     }
   }
-  if (!security) return <div className="startup-loading">正在打开 Renewal…</div>
+  if (!security)
+    return (
+      <>
+        <LanguageMenu className="startup-language" />
+        <div className="startup-loading">{t('正在打开 Renewal…')}</div>
+      </>
+    )
   if (security.locked)
     return (
-      <UnlockPage
-        onUnlocked={() => {
-          setState(null)
-          refreshSecurity()
-          void window.desktop.recoveryStatus().then((r) => r.ok && setState(r.data))
-        }}
-      />
+      <>
+        <LanguageMenu className="startup-language" />
+        <UnlockPage
+          onUnlocked={() => {
+            setState(null)
+            refreshSecurity()
+            void window.desktop.recoveryStatus().then((r) => r.ok && setState(r.data))
+          }}
+        />
+      </>
     )
   if (state && !state.active) return <App />
-  if (!state) return <div className="startup-loading">{error || '正在打开 Renewal…'}</div>
+  if (!state)
+    return (
+      <>
+        <LanguageMenu className="startup-language" />
+        <div className="startup-loading">
+          {error ? translateMessage(error) : t('正在打开 Renewal…')}
+        </div>
+      </>
+    )
   return (
     <>
       <header className="window-titlebar" aria-hidden="true" />
+      <LanguageMenu className="startup-language" />
       <main className="recovery-page">
         <ShieldAlert size={32} />
-        <h1>恢复 Renewal 账本</h1>
-        <p>{state.reason}</p>
+        <h1>{t('恢复 Renewal 账本')}</h1>
+        <p>{translateMessage(state.reason)}</p>
         {error && (
           <div className="error-banner" role="alert">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         <div className="backup-actions">
           <Button disabled={busy} onClick={() => void action('retry')}>
-            重试启动
+            {t('重试启动')}
           </Button>
           <Button disabled={busy} onClick={() => void action('directory')}>
-            打开数据目录
+            {t('打开数据目录')}
           </Button>
           <Button
             disabled={busy}
@@ -84,37 +105,42 @@ export function Startup() {
               })
             }
           >
-            导出诊断包
+            {t('导出诊断包')}
           </Button>
         </div>
         <section className="panel">
-          <h2>升级前恢复副本</h2>
-          <p className="footnote">选择恢复点后会再次确认。当前故障数据库将另外保留。</p>
+          <h2>{t('升级前恢复副本')}</h2>
+          <p className="footnote">{t('选择恢复点后会再次确认。当前故障数据库将另外保留。')}</p>
           {state.entries.length ? (
             state.entries.map((entry) => (
               <div className="backup-history-item" key={entry.id}>
                 <div>
                   <strong>
-                    {new Date(entry.createdAt).toLocaleString('zh-CN', { hour12: false })}
+                    {new Date(entry.createdAt).toLocaleString(localeTag(), { hour12: false })}
                   </strong>
                   <small>
                     {entry.valid
-                      ? `数据库结构 ${entry.version} · ${(entry.size / 1024).toFixed(1)} KB`
-                      : '副本无法通过检查'}
+                      ? t('数据库结构 {value0} · {value1} KB', {
+                          value0: entry.version ?? '—',
+                          value1: (entry.size / 1024).toFixed(1)
+                        })
+                      : t('副本无法通过检查')}
                   </small>
                 </div>
-                <Tag color={entry.valid ? 'green' : 'red'}>{entry.valid ? '已验证' : '异常'}</Tag>
+                <Tag color={entry.valid ? 'green' : 'red'}>
+                  {entry.valid ? t('已验证') : t('异常')}
+                </Tag>
                 <Button
                   disabled={busy || !entry.valid}
                   onClick={() => void action('restore', entry.id)}
                 >
-                  恢复并重启
+                  {t('恢复并重启')}
                 </Button>
               </div>
             ))
           ) : (
             <div className="empty">
-              未找到可用恢复副本。请保留现有数据文件，并通过诊断信息排查。
+              {t('未找到可用恢复副本。请保留现有数据文件，并通过诊断信息排查。')}
             </div>
           )}
         </section>

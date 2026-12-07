@@ -1,4 +1,5 @@
-import { test, expect, _electron as electron } from '@playwright/test'
+import { test, expect } from '@playwright/test'
+import { electron } from './language-fixture'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
@@ -9,7 +10,11 @@ test('budgets, analysis, CSV correction and creation, filtered export and comple
   test.setTimeout(120000)
   const userData = await mkdtemp(join(tmpdir(), 'xuding-analysis-csv-'))
   const { ELECTRON_RUN_AS_NODE: _, ...env } = process.env
-  const launch = () => electron.launch({ args: ['.'], env: { ...env, XUDING_DATA_DIR: userData } })
+  const launch = () =>
+    electron.launch({
+      args: ['.'],
+      env: { ...env, XUDING_DATA_DIR: userData, XUDING_TEST_NOW: '2026-10-19T04:00:00Z' }
+    })
   let app = await launch()
   try {
     let page = await app.firstWindow()
@@ -30,6 +35,7 @@ test('budgets, analysis, CSV correction and creation, filtered export and comple
       await page.setViewportSize({ width: 1220, height: 860 })
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await mockExchange(app)
+      await page.reload()
     }
     await setup()
     const errors: string[] = []

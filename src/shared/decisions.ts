@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import type { Decision, Usage } from './decision-model'
 import type { Subscription } from './model'
 import { daysBetween, nextBills } from './billing'
@@ -28,11 +29,12 @@ export function decisionAttention(
       next &&
       daysBetween(today, next.due) <= 14
     )
-      reasons.push('即将续费，待决定')
-    if (d.cancellation === 'requested') reasons.push('取消申请待确认')
-    if (d.reviewOn && d.reviewOn <= today) reasons.push('到了评估日期')
+      reasons.push(t('即将续费，待决定'))
+    if (d.cancellation === 'requested') reasons.push(t('取消申请待确认'))
+    if (d.reviewOn && d.reviewOn <= today) reasons.push(t('到了评估日期'))
     const last = usageSummary(usage, s.id, today).last
-    if (last && daysBetween(last, today) >= d.idleDays) reasons.push(`${d.idleDays} 天未记录使用`)
+    if (last && daysBetween(last, today) >= d.idleDays)
+      reasons.push(t('{days} 天未记录使用', { days: d.idleDays }))
     if (reasons.length) {
       const existing = items.get(s.id)
       items.set(s.id, {

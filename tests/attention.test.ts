@@ -1,3 +1,6 @@
+import { beforeEach } from 'vitest'
+import { setLocale } from '../src/shared/i18n'
+beforeEach(() => setLocale('zh-CN'))
 import { describe, expect, it } from 'vitest'
 import { accessLabel, attentionItems, reminderCandidates } from '../src/shared/attention'
 import { subscription } from './fixtures'

@@ -2,11 +2,49 @@ import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ConfigProvider, Select, Tooltip, theme } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
+import zhTW from 'antd/locale/zh_TW'
+import enUS from 'antd/locale/en_US'
+import jaJP from 'antd/locale/ja_JP'
+import koKR from 'antd/locale/ko_KR'
+import deDE from 'antd/locale/de_DE'
+import frFR from 'antd/locale/fr_FR'
+import esES from 'antd/locale/es_ES'
+import ptBR from 'antd/locale/pt_BR'
+import { useI18n } from './i18n'
+import { t } from '../../shared/i18n'
 import { ChevronDown, CircleHelp } from 'lucide-react'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
+import 'dayjs/locale/zh-tw'
+import 'dayjs/locale/ja'
+import 'dayjs/locale/ko'
+import 'dayjs/locale/de'
+import 'dayjs/locale/fr'
+import 'dayjs/locale/es'
+import 'dayjs/locale/pt-br'
 
-dayjs.locale('zh-cn')
+const antLocales = {
+  en: enUS,
+  'zh-CN': zhCN,
+  'zh-TW': zhTW,
+  ja: jaJP,
+  ko: koKR,
+  de: deDE,
+  fr: frFR,
+  es: esES,
+  pt: ptBR
+}
+const dayLocales = {
+  en: 'en',
+  'zh-CN': 'zh-cn',
+  'zh-TW': 'zh-tw',
+  ja: 'ja',
+  ko: 'ko',
+  de: 'de',
+  fr: 'fr',
+  es: 'es',
+  pt: 'pt-br'
+}
 
 function useMedia(query: string) {
   const [matches, setMatches] = useState(() => matchMedia(query).matches)
@@ -22,9 +60,11 @@ function useMedia(query: string) {
 
 export function ControlsProvider({ children }: { children: ReactNode }) {
   const dark = useMedia('(prefers-color-scheme: dark)')
+  const { locale } = useI18n()
+  dayjs.locale(dayLocales[locale])
   return (
     <ConfigProvider
-      locale={zhCN}
+      locale={antLocales[locale]}
       button={{ autoInsertSpace: false }}
       theme={{
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
@@ -131,7 +171,7 @@ export function HelpTip({
       placement={placement}
       styles={{ root: { maxWidth: 320 } }}
     >
-      <button type="button" className="help-tip" aria-label={`${label}说明`}>
+      <button type="button" className="help-tip" aria-label={t('{label}说明', { label })}>
         <CircleHelp size={16} aria-hidden="true" />
       </button>
     </Tooltip>

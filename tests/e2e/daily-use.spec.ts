@@ -1,4 +1,5 @@
-import { test, expect, _electron as electron } from '@playwright/test'
+import { test, expect } from '@playwright/test'
+import { electron } from './language-fixture'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
@@ -6,7 +7,11 @@ import { basename, join, resolve, sep } from 'node:path'
 test('background reminders, entitlement dates and guarded backup recovery', async ({}, testInfo) => {
   const userData = await mkdtemp(join(tmpdir(), 'xuding-daily-'))
   const { ELECTRON_RUN_AS_NODE: _, ...env } = process.env
-  const launch = () => electron.launch({ args: ['.'], env: { ...env, XUDING_DATA_DIR: userData } })
+  const launch = () =>
+    electron.launch({
+      args: ['.'],
+      env: { ...env, XUDING_DATA_DIR: userData, XUDING_TEST_NOW: '2026-10-19T04:00:00Z' }
+    })
   let app = await launch()
   const freezeReminderClock = () =>
     app.evaluate(() => {
@@ -26,6 +31,7 @@ test('background reminders, entitlement dates and guarded backup recovery', asyn
     await freezeReminderClock()
     await page.setViewportSize({ width: 1220, height: 860 })
     await page.clock.setFixedTime(new Date('2026-10-19T12:00:00+08:00'))
+    await page.reload()
     const go = (name: string) =>
       page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
     await go('我的订阅')
@@ -176,6 +182,7 @@ test('background reminders, entitlement dates and guarded backup recovery', asyn
     await freezeReminderClock()
     page = await app.firstWindow()
     await page.clock.setFixedTime(new Date('2026-10-19T12:00:00+08:00'))
+    await page.reload()
     const restarted = await page.evaluate(() => window.desktop.load())
     expect(
       restarted.ok && restarted.data.subscriptions.find((s) => s.id === original.id)

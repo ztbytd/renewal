@@ -1,3 +1,4 @@
+import { t, localeTag, translateMessage } from '../../shared/i18n'
 import { ChangeSummary } from './ChangeSummary'
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
@@ -79,8 +80,8 @@ export function BudgetEditor({
     if (!result.success) {
       setError(
         amountMinor === null
-          ? '请输入最多两位小数的有效预算金额。'
-          : result.error.issues.map((i) => i.message).join('；')
+          ? t('请输入最多两位小数的有效预算金额。')
+          : result.error.issues.map((i) => translateMessage(i.message)).join('；')
       )
       return
     }
@@ -88,11 +89,11 @@ export function BudgetEditor({
     setError('')
     try {
       const r = await window.desktop.saveBudget(result.data)
-      if (!r.ok) throw new Error(r.error)
+      if (!r.ok) throw new Error(translateMessage(r.error))
       await onSaved()
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '预算保存失败。')
+      setError(e instanceof Error ? translateMessage(e.message) : t('预算保存失败。'))
     } finally {
       setBusy(false)
     }
@@ -100,7 +101,7 @@ export function BudgetEditor({
   return (
     <Modal
       open
-      title={`${month} 月度预算`}
+      title={t('{month} 月度预算', { month: month })}
       onCancel={() => !busy && onClose()}
       footer={null}
       maskClosable={false}
@@ -108,9 +109,9 @@ export function BudgetEditor({
     >
       <form className="ledger-form" onSubmit={(event) => void submit(event)}>
         <div className="budget-enabled">
-          <span>启用本月预算</span>
+          <span>{t('启用本月预算')}</span>
           <Switch
-            aria-label="启用本月预算"
+            aria-label={t('启用本月预算')}
             checked={enabled}
             onChange={setEnabled}
             disabled={busy}
@@ -118,10 +119,10 @@ export function BudgetEditor({
         </div>
         <div className="form-grid">
           <label>
-            总预算
+            {t('总预算')}
             <InputNumber<string>
               name="total"
-              aria-label="总预算"
+              aria-label={t('总预算')}
               stringMode
               controls={false}
               changeOnBlur={false}
@@ -133,20 +134,20 @@ export function BudgetEditor({
             />
           </label>
           <label>
-            预算币种
+            {t('预算币种')}
             <SelectField
-              label="预算币种"
+              label={t('预算币种')}
               name="budgetCurrency"
               defaultValue={previous?.currency ?? 'CNY'}
-              options={currencies.map((c) => ({ value: c, label: c }))}
+              options={currencies.map((c) => ({ value: c, label: t(c) }))}
               disabled={busy}
             />
           </label>
           <label className="full">
-            提前提醒阈值（%）
+            {t('提前提醒阈值（%）')}
             <InputNumber
               name="threshold"
-              aria-label="预算提醒阈值"
+              aria-label={t('预算提醒阈值')}
               controls={false}
               changeOnBlur={false}
               min={1}
@@ -158,22 +159,22 @@ export function BudgetEditor({
           </label>
         </div>
         <div className="budget-allocation-title">
-          <strong>分类分配</strong>
-          <span className="small muted">可留空，分类合计须不超过总预算</span>
+          <strong>{t('分类分配')}</strong>
+          <span className="small muted">{t('可留空，分类合计须不超过总预算')}</span>
         </div>
         <div className="form-grid">
           {categories.map((category) => (
             <label key={category}>
-              {category}
+              {t(category)}
               <InputNumber<string>
-                aria-label={`${category}预算`}
+                aria-label={t('{category}预算', { category: t(category) })}
                 name={'allocation:' + category}
                 stringMode
                 controls={false}
                 changeOnBlur={false}
                 min="0"
                 max="9999999.99"
-                placeholder="不单独分配"
+                placeholder={t('不单独分配')}
                 defaultValue={
                   previous?.allocations.find((a) => a.category === category)
                     ? (
@@ -187,19 +188,21 @@ export function BudgetEditor({
           ))}
         </div>
         <p className="footnote">
-          预算币种独立保存，后续月份默认沿用。调整本月不改变已保存的其他月份；关闭后保留历史预算。桌面预算通知可在设置中开启。
+          {t(
+            '预算币种独立保存，后续月份默认沿用。调整本月不改变已保存的其他月份；关闭后保留历史预算。桌面预算通知可在设置中开启。'
+          )}
         </p>
         {error && (
           <div role="alert" className="error-banner">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         <div className="form-actions">
           <Button onClick={onClose} disabled={busy}>
-            取消
+            {t('取消')}
           </Button>
           <Button htmlType="submit" type="primary" loading={busy}>
-            保存预算
+            {t('保存预算')}
           </Button>
         </div>
       </form>
@@ -219,7 +222,7 @@ export function BudgetStrip({
   if (!budget?.enabled)
     return (
       <button className="budget-invite" onClick={onOpen}>
-        {budget ? '本月预算已关闭 · 管理预算' : '设置月度预算，了解本月剩余额度'}
+        {budget ? t('本月预算已关闭 · 管理预算') : t('设置月度预算，了解本月剩余额度')}
         <ArrowRight size={14} />
       </button>
     )
@@ -237,12 +240,15 @@ export function BudgetStrip({
     <button
       className={`budget-strip${progress.ratio !== null && progress.ratio >= 1 ? ' budget-over' : ''}`}
       onClick={onOpen}
-      aria-label="查看本月预算分析"
+      aria-label={t('查看本月预算分析')}
     >
       <div className="budget-strip-head">
-        <strong>本月预算 {money(budget.amountMinor)}</strong>
+        <strong>{t('本月预算 {amount}', { amount: money(budget.amountMinor) })}</strong>
         <span>
-          已支付 {money(progress.actual.total)} · 剩余 {money(progress.remaining)}
+          {t('已支付 ')}
+          {money(progress.actual.total)}
+          {t(' · 剩余 ')}
+          {money(progress.remaining)}
           <ArrowRight size={14} />
         </span>
       </div>
@@ -254,15 +260,25 @@ export function BudgetStrip({
       />
       <small>
         {progress.actual.total === null
-          ? '实际支出有未折算账单，预算判断暂不可用。'
+          ? t('实际支出有未折算账单，预算判断暂不可用。')
           : progress.ratio! >= 1
-            ? `实际已超出 ${money(Math.max(0, -progress.remaining!))}。`
+            ? t('实际已超出 {amount}。', { amount: money(Math.max(0, -progress.remaining!)) })
             : progress.ratio! >= budget.threshold / 100
-              ? `实际已使用 ${Math.round(progress.ratio! * 100)}%，接近预算。`
-              : '预算按独立币种统计。'}{' '}
+              ? t('实际已使用 {value}%，接近预算。', { value: Math.round(progress.ratio! * 100) })
+              : t('预算按独立币种统计。')}{' '}
         {projection.total === null
-          ? '本月预测有缺少汇率的项目。'
-          : `预计本月 ${money(projection.total)}${projection.total > budget.amountMinor ? `，可能超出 ${money(projection.total - budget.amountMinor)}` : `，预计结余 ${money(budget.amountMinor - projection.total)}`}。`}
+          ? t('本月预测有缺少汇率的项目。')
+          : t('预计本月 {amount}{amount2}。', {
+              amount: money(projection.total),
+              amount2:
+                projection.total > budget.amountMinor
+                  ? t('，可能超出 {amount}', {
+                      amount: money(projection.total - budget.amountMinor)
+                    })
+                  : t('，预计结余 {amount}', {
+                      amount: money(budget.amountMinor - projection.total)
+                    })
+            })}
       </small>
     </button>
   )
@@ -383,13 +399,13 @@ export function AnalyticsPage({
     <>
       <header className="page-head">
         <div>
-          <h1>支出分析</h1>
-          <p>查看预算、实际支出与每一笔明细</p>
+          <h1>{t('支出分析')}</h1>
+          <p>{t('查看预算、实际支出与每一笔明细')}</p>
         </div>
         <div className="page-actions">
-          <Button onClick={() => onBudget(month)}>预算设置</Button>
+          <Button onClick={() => onBudget(month)}>{t('预算设置')}</Button>
           <Button icon={<Upload size={14} />} onClick={onImport}>
-            导入 CSV
+            {t('导入 CSV')}
           </Button>
           <Button
             icon={<Download size={14} />}
@@ -400,16 +416,16 @@ export function AnalyticsPage({
               )
             }
           >
-            导出
+            {t('导出')}
           </Button>
         </div>
       </header>
       <div className="analysis-toolbar">
         <DatePicker
           picker="month"
-          aria-label="分析月份"
+          aria-label={t('分析月份')}
           value={dayjs(month + '-01')}
-          format="YYYY年M月"
+          format={t('YYYY年M月')}
           allowClear={false}
           minDate={dayjs('1970-01-01')}
           maxDate={dayjs(today)}
@@ -422,15 +438,15 @@ export function AnalyticsPage({
           }}
         />
         <label className="inline-field">
-          <span>统计币种</span>
+          <span>{t('统计币种')}</span>
           <SelectField
-            label="分析统计币种"
+            label={t('分析统计币种')}
             value={currency}
             onChange={(v) => onCurrency(v as Currency)}
-            options={currencies.map((c) => ({ value: c, label: c }))}
+            options={currencies.map((c) => ({ value: c, label: t(c) }))}
           />
         </label>
-        <span className="small muted">按支付日期统计 · 预计金额仅用于当前月份</span>
+        <span className="small muted">{t('按支付日期统计 · 预计金额仅用于当前月份')}</span>
       </div>
       <div className="stats analysis-summary">
         <button
@@ -442,66 +458,82 @@ export function AnalyticsPage({
           }}
         >
           <div className="stat-heading">
-            <span>实际支出</span>
-            <small>{actual.count} 笔已支付</small>
+            <span>{t('实际支出')}</span>
+            <small>{t('{count} 笔已支付', { count: actual.count })}</small>
           </div>
           <strong>{money(actual.total)}</strong>
           <small className="muted">
             {change === null
-              ? '上月与本月均有记录时可比较'
-              : `较上月已记录支出${change >= 0 ? '增加' : '减少'} ${Math.abs(change).toFixed(1)}%`}
+              ? t('上月与本月均有记录时可比较')
+              : t('较上月已记录支出{value} {value2}%', {
+                  value: change >= 0 ? t('增加') : t('减少'),
+                  value2: Math.abs(change).toFixed(1)
+                })}
           </small>
         </button>
         <button className="stat" disabled={!projection} onClick={() => setView('projection')}>
           <div className="stat-heading">
-            <span>{projection ? '本月预测' : '历史月份'}</span>
-            <small>{projection ? '点击查看组成' : '仅统计实际支出'}</small>
+            <span>{projection ? t('本月预测') : t('历史月份')}</span>
+            <small>{projection ? t('点击查看组成') : t('仅统计实际支出')}</small>
           </div>
           <strong>{projection ? money(projection.total) : '—'}</strong>
           <small className="muted">
             {projection
-              ? `含待确认 ${projection.pending.length} 笔、未来预计 ${projection.future.length} 笔`
-              : '历史预测不倒推'}
+              ? t('含待确认 {count} 笔、未来预计 {count2} 笔', {
+                  count: projection.pending.length,
+                  count2: projection.future.length
+                })
+              : t('历史预测不倒推')}
           </small>
         </button>
         <button className="stat" onClick={() => onBudget(month)}>
           <div className="stat-heading">
-            <span>预算剩余</span>
-            <small>{budget?.enabled ? budget.currency : '设置月度预算'}</small>
+            <span>{t('预算剩余')}</span>
+            <small>{budget?.enabled ? budget.currency : t('设置月度预算')}</small>
           </div>
           <strong>{progress ? money(progress.remaining, budget!.currency) : '—'}</strong>
           <small className="muted">
             {progress
-              ? `额度 ${money(budget!.amountMinor, budget!.currency)}`
-              : '预算按月份独立保存'}
+              ? t('额度 {amount}', { amount: money(budget!.amountMinor, budget!.currency) })
+              : t('预算按月份独立保存')}
           </small>
         </button>
       </div>
       {projection && projection.missing > 0 && (
         <div role="status" className="exchange-notice">
-          本月预测有 {projection.missing} 项缺少折算信息，已知金额 {money(projection.knownTotal)}
-          ，完整预测与超预算判断暂不可用。
+          {t(
+            '本月预测有 {missing} 项缺少折算信息，已知金额 {amount}，完整预测与超预算判断暂不可用。',
+            { missing: projection.missing, amount: money(projection.knownTotal) }
+          )}
         </div>
       )}
       {actual.missing > 0 && (
         <div role="status" className="exchange-notice">
-          有 {actual.missing} 笔支付缺少该币种的历史折算信息。已知金额 {money(actual.knownTotal)}
-          ，完整实际合计和比较暂不可用。
+          {t(
+            '有 {missing} 笔支付缺少该币种的历史折算信息。已知金额 {amount}，完整实际合计和比较暂不可用。',
+            { missing: actual.missing, amount: money(actual.knownTotal) }
+          )}
         </div>
       )}
       {progress && (
         <AnalysisPanel
-          title={`${month} 预算进度`}
-          extra={<span className="small muted">固定币种 {budget!.currency}</span>}
+          title={t('{month} 预算进度', { month: month })}
+          extra={
+            <span className="small muted">
+              {t('固定币种 {currency}', { currency: budget!.currency })}
+            </span>
+          }
           className="spaced"
         >
           <div className="budget-progress-head">
             <span>
-              已支付 {money(progress.actual.total, budget!.currency)} /{' '}
-              {money(budget!.amountMinor, budget!.currency)}
+              {t('已支付 {amount} / {amount2}', {
+                amount: money(progress.actual.total, budget!.currency),
+                amount2: money(budget!.amountMinor, budget!.currency)
+              })}
             </span>
             <strong>
-              {progress.ratio === null ? '待折算' : `${Math.round(progress.ratio * 100)}%`}
+              {progress.ratio === null ? t('待折算') : `${Math.round(progress.ratio * 100)}%`}
             </strong>
           </div>
           <Progress
@@ -513,8 +545,8 @@ export function AnalyticsPage({
           />
           <div className="allocation-progress">
             {progress.allocations.map((a) => (
-              <button key={a.category} onClick={() => focusCategory(a.category)}>
-                <span>{a.category}</span>
+              <button key={t(a.category)} onClick={() => focusCategory(a.category)}>
+                <span>{t(a.category)}</span>
                 <span>
                   {money(a.total, budget!.currency)} / {money(a.amountMinor, budget!.currency)}
                 </span>
@@ -528,29 +560,30 @@ export function AnalyticsPage({
             ))}
           </div>
           <p className="footnote">
-            未分配额度{' '}
-            {money(
-              budget!.amountMinor - budget!.allocations.reduce((n, a) => n + a.amountMinor, 0),
-              budget!.currency
-            )}
-            。
-            {progress.ratio === null
-              ? '缺少历史折算，暂不判断预算。'
-              : progress.ratio >= 1
-                ? '实际支出已用尽预算。'
-                : progress.ratio >= budget!.threshold / 100
-                  ? '实际支出已达到提醒阈值。'
-                  : '总预算包含全部分类。'}
+            {t('未分配额度 {amount}。{value}', {
+              amount: money(
+                budget!.amountMinor - budget!.allocations.reduce((n, a) => n + a.amountMinor, 0),
+                budget!.currency
+              ),
+              value:
+                progress.ratio === null
+                  ? t('缺少历史折算，暂不判断预算。')
+                  : progress.ratio >= 1
+                    ? t('实际支出已用尽预算。')
+                    : progress.ratio >= budget!.threshold / 100
+                      ? t('实际支出已达到提醒阈值。')
+                      : t('总预算包含全部分类。')
+            })}
           </p>
         </AnalysisPanel>
       )}
       {view === 'projection' && projection && (
         <AnalysisPanel
-          title="本月预测组成"
+          title={t('本月预测组成')}
           className="spaced"
           extra={
             <Button type="text" onClick={() => setView('month')}>
-              收起
+              {t('收起')}
             </Button>
           }
         >
@@ -562,7 +595,8 @@ export function AnalyticsPage({
                 drill()
               }}
             >
-              已支付<strong>{money(projection.actual.total)}</strong>
+              {t('已支付')}
+              <strong>{money(projection.actual.total)}</strong>
             </button>
             <button
               onClick={() => {
@@ -571,17 +605,24 @@ export function AnalyticsPage({
                 drill()
               }}
             >
-              待确认<strong>{money(projection.pendingAmount)}</strong>
+              {t('待确认')}
+              <strong>{money(projection.pendingAmount)}</strong>
             </button>
             <div>
-              剩余预计<strong>{money(projection.futureAmount)}</strong>
+              {t('剩余预计')}
+              <strong>{money(projection.futureAmount)}</strong>
             </div>
           </div>
           <p className="footnote">
-            {projection.olderPending > 0
-              ? `以前月份另有 ${projection.olderPending} 笔待确认，未假定在本月支付。`
-              : ''}
-            预测使用当前参考汇率{exchangeRates ? `（${exchangeRates.date}）` : ''}，不含已跳过项目。
+            {t('{value}预测使用当前参考汇率{value2}，不含已跳过项目。', {
+              value:
+                projection.olderPending > 0
+                  ? t('以前月份另有 {olderPending} 笔待确认，未假定在本月支付。', {
+                      olderPending: projection.olderPending
+                    })
+                  : '',
+              value2: exchangeRates ? `（${exchangeRates.date}）` : ''
+            })}
           </p>
           {projection.future.map((b) => (
             <button
@@ -598,26 +639,28 @@ export function AnalyticsPage({
         </AnalysisPanel>
       )}
       <AnalysisPanel
-        title="近 12 个月实际支出"
+        title={t('近 12 个月实际支出')}
         className="spaced"
         extra={
-          <HelpTip label="支出趋势">
-            点击月份查看对应账单。暂无记录不推断为零支出；缺少折算信息时不显示不完整总额。
+          <HelpTip label={t('支出趋势')}>
+            {t('点击月份查看对应账单。暂无记录不推断为零支出；缺少折算信息时不显示不完整总额。')}
           </HelpTip>
         }
       >
-        <div className="analysis-chart" aria-label="十二个月支出趋势">
+        <div className="analysis-chart" aria-label={t('十二个月支出趋势')}>
           {months.map((m) => (
             <button
               key={m.month}
               className={`analysis-month${m.month === month ? ' selected' : ''}`}
-              aria-label={`查看 ${m.month} 支出`}
+              aria-label={t('查看 {month} 支出', { month: m.month })}
               onClick={() => {
                 onMonth(m.month)
                 reset()
               }}
             >
-              <small>{!m.count ? '暂无记录' : m.total === null ? '待折算' : money(m.total)}</small>
+              <small>
+                {!m.count ? t('暂无记录') : m.total === null ? t('待折算') : money(m.total)}
+              </small>
               <span className="analysis-track">
                 <i
                   style={{
@@ -626,13 +669,13 @@ export function AnalyticsPage({
                   }}
                 />
               </span>
-              <span>{m.month.slice(5)}月</span>
+              <span>{t('{value}月', { value: m.month.slice(5) })}</span>
             </button>
           ))}
         </div>
       </AnalysisPanel>
       <div className="analysis-columns spaced">
-        <AnalysisPanel title="分类实际支出">
+        <AnalysisPanel title={t('分类实际支出')}>
           {actual.categories
             .filter(
               (c) =>
@@ -647,10 +690,10 @@ export function AnalyticsPage({
             .map((c) => (
               <button
                 className="analysis-category"
-                key={c.category}
+                key={t(c.category)}
                 onClick={() => focusCategory(c.category)}
               >
-                <span>{c.category}</span>
+                <span>{t(c.category)}</span>
                 <strong>{money(c.amount)}</strong>
                 <small>
                   {c.amount !== null && actual.total
@@ -665,9 +708,9 @@ export function AnalyticsPage({
                 />
               </button>
             ))}
-          {!actual.count && <div className="ledger-empty">本月暂无已支付记录。</div>}
+          {!actual.count && <div className="ledger-empty">{t('本月暂无已支付记录。')}</div>}
         </AnalysisPanel>
-        <AnalysisPanel title="订阅支出排行">
+        <AnalysisPanel title={t('订阅支出排行')}>
           {ranking.map((r, index) => (
             <div className="ranking-row" key={r.subscription.id}>
               <span className="muted">{index + 1}</span>
@@ -681,59 +724,59 @@ export function AnalyticsPage({
                 }}
               >
                 <strong>{r.subscription.name}</strong>
-                <small>{r.count} 笔支付</small>
+                <small>{t('{count} 笔支付', { count: r.count })}</small>
               </button>
               <strong>{money(r.total)}</strong>
               <Button type="text" size="small" onClick={() => onOpen(r.subscription.id)}>
-                详情
+                {t('详情')}
               </Button>
             </div>
           ))}
-          {!ranking.length && <div className="ledger-empty">本月暂无订阅支出排行。</div>}
+          {!ranking.length && <div className="ledger-empty">{t('本月暂无订阅支出排行。')}</div>}
         </AnalysisPanel>
       </div>
       <AnalysisPanel
         id="analysis-bills"
-        title="账单明细"
+        title={t('账单明细')}
         className="spaced"
         extra={
           <Button type="text" size="small" onClick={reset}>
-            重置筛选
+            {t('重置筛选')}
           </Button>
         }
       >
         <div className="analysis-filters">
           <Input
-            aria-label="搜索账单订阅"
-            placeholder="搜索订阅名称"
+            aria-label={t('搜索账单订阅')}
+            placeholder={t('搜索订阅名称')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <SelectField
-            label="分析分类筛选"
+            label={t('分析分类筛选')}
             value={category}
             onChange={setCategory}
             options={[
-              { value: 'all', label: '全部分类' },
-              ...categories.map((c) => ({ value: c, label: c }))
+              { value: 'all', label: t('全部分类') },
+              ...categories.map((c) => ({ value: c, label: t(c) }))
             ]}
           />
           <SelectField
-            label="分析订阅筛选"
+            label={t('分析订阅筛选')}
             value={subscriptionId}
             onChange={setSubscriptionId}
             options={[
-              { value: 'all', label: '全部订阅' },
+              { value: 'all', label: t('全部订阅') },
               ...subscriptions.map((s) => ({ value: s.id, label: s.name }))
             ]}
           />
           <SelectField
-            label="账单状态筛选"
+            label={t('账单状态筛选')}
             value={status}
             onChange={setStatus}
             options={[
-              { value: 'all', label: '全部状态' },
-              ...Object.entries(billStatus).map(([value, label]) => ({ value, label }))
+              { value: 'all', label: t('全部状态') },
+              ...Object.entries(billStatus).map(([value, label]) => ({ value, label: t(label) }))
             ]}
           />
         </div>
@@ -745,7 +788,7 @@ export function AnalyticsPage({
           scroll={{ x: 780 }}
           columns={[
             {
-              title: '订阅',
+              title: t('订阅'),
               dataIndex: 'subscriptionId',
               render: (id) => (
                 <button className="text-button" onClick={() => onOpen(id)}>
@@ -754,26 +797,26 @@ export function AnalyticsPage({
               )
             },
             {
-              title: '日期',
+              title: t('日期'),
               render: (_, b) => (
                 <span>
                   {b.payment?.paidOn ?? b.due}
-                  <small className="table-note">应扣 {b.due}</small>
+                  <small className="table-note">{t('应扣 {due}', { due: b.due })}</small>
                 </span>
               )
             },
-            { title: '分类', dataIndex: 'category' },
+            { title: t('分类'), dataIndex: 'category', render: (category: string) => t(category) },
             {
-              title: '状态',
+              title: t('状态'),
               dataIndex: 'status',
               render: (s) => (
                 <span className={`badge bill-${s}`}>
-                  {billStatus[s as keyof typeof billStatus]}
+                  {t(billStatus[s as keyof typeof billStatus])}
                 </span>
               )
             },
             {
-              title: '原币金额',
+              title: t('原币金额'),
               render: (_, b) =>
                 formatMoney(
                   b.payment?.amountMinor ?? b.amountMinor,
@@ -788,12 +831,12 @@ export function AnalyticsPage({
                     {money(paymentMinor(b, currency))}
                     <small className="table-note">
                       {b.conversion?.source === 'manual'
-                        ? '历史折算金额'
+                        ? t('历史折算金额')
                         : b.conversion?.source === 'import-current'
-                          ? '导入时参考汇率'
+                          ? t('导入时参考汇率')
                           : b.conversion?.source === 'import-none'
-                            ? '原币记录'
-                            : (b.rates?.date ?? '原币')}
+                            ? t('原币记录')
+                            : (b.rates?.date ?? t('原币'))}
                     </small>
                   </span>
                 ) : (
@@ -801,11 +844,11 @@ export function AnalyticsPage({
                 )
             },
             {
-              title: '操作',
+              title: t('操作'),
               render: (_, b) => (
                 <div className="record-actions">
                   <Button type="link" size="small" disabled={busy} onClick={() => onEdit(b)}>
-                    {b.status === 'paid' ? '编辑' : '确认支付'}
+                    {b.status === 'paid' ? t('编辑') : t('确认支付')}
                   </Button>
                   <Button
                     type="text"
@@ -813,7 +856,7 @@ export function AnalyticsPage({
                     disabled={busy}
                     onClick={() => void update(b, b.status === 'pending' ? 'skipped' : 'pending')}
                   >
-                    {b.status === 'pending' ? '跳过' : '撤销'}
+                    {b.status === 'pending' ? t('跳过') : t('撤销')}
                   </Button>
                 </div>
               )
@@ -827,20 +870,24 @@ export function AnalyticsPage({
         today={month === today.slice(0, 7) ? today : monthEnd(month)}
         onOpen={onOpen}
       />
-      <AnalysisPanel title="导入记录" className="spaced">
+      <AnalysisPanel title={t('导入记录')} className="spaced">
         <div className="import-batches">
           {snapshot.importBatches.length ? (
             snapshot.importBatches.slice(0, 10).map((batch) => (
               <div key={batch.id}>
                 <strong>{batch.source}</strong>
                 <span>
-                  新增 {batch.added} · 更新 {batch.updated} · 跳过 {batch.skipped}
+                  {t('新增 {added} · 更新 {updated} · 跳过 {skipped}', {
+                    added: batch.added,
+                    updated: batch.updated,
+                    skipped: batch.skipped
+                  })}
                 </span>
-                <small>{new Date(batch.createdAt).toLocaleString('zh-CN')}</small>
+                <small>{new Date(batch.createdAt).toLocaleString(localeTag())}</small>
               </div>
             ))
           ) : (
-            <p className="small muted">暂无 CSV 导入记录。</p>
+            <p className="small muted">{t('暂无 CSV 导入记录。')}</p>
           )}
         </div>
       </AnalysisPanel>

@@ -1,3 +1,5 @@
+import { t, translateMessage } from '../../shared/i18n'
+import { useI18n } from './i18n'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Button, Collapse, Input, InputNumber, Modal, Steps, Table } from 'antd'
@@ -42,6 +44,7 @@ export function CsvExportDialog({
   onClose: () => void
   onNotice: (message: string) => void
 }) {
+  useI18n()
   const [kind, setKind] = useState<CsvKind>(context.kind ?? 'bills'),
     [scope, setScope] = useState(
       (context.kind === 'subscriptions' ? context.subscriptionIds : context.billIds)
@@ -68,63 +71,72 @@ export function CsvExportDialog({
         })
       )
       if (saved) {
-        onNotice(template ? 'CSV 模板已保存。' : 'CSV 已导出。')
+        onNotice(template ? t('CSV 模板已保存。') : t('CSV 已导出。'))
         if (!template) onClose()
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '导出失败。')
+      setError(e instanceof Error ? e.message : t('导出失败。'))
     } finally {
       setBusy(false)
     }
   }
   const filtered = kind === 'subscriptions' ? context.subscriptionIds : context.billIds
   return (
-    <Modal open title="导出 CSV" onCancel={() => !busy && onClose()} footer={null} width={480}>
+    <Modal open title={t('导出 CSV')} onCancel={() => !busy && onClose()} footer={null} width={480}>
       <div className="ledger-form">
         <label>
-          数据类型
+          {t('数据类型')}
           <SelectField
-            label="导出数据类型"
+            label={t('导出数据类型')}
             value={kind}
             onChange={(v) => {
               setKind(v as CsvKind)
               setScope('all')
             }}
             options={[
-              { value: 'subscriptions', label: '订阅清单' },
-              { value: 'bills', label: '账单记录' }
+              { value: 'subscriptions', label: t('订阅清单') },
+              { value: 'bills', label: t('账单记录') }
             ]}
             disabled={busy}
           />
         </label>
         <label>
-          导出范围
+          {t('导出范围')}
           <SelectField
-            label="导出范围"
+            label={t('导出范围')}
             value={scope}
             onChange={setScope}
             options={[
-              { value: 'all', label: '全部记录' },
+              { value: 'all', label: t('全部记录') },
               ...(filtered
-                ? [{ value: 'filtered', label: `当前筛选结果（${filtered.length} 项）` }]
+                ? [
+                    {
+                      value: 'filtered',
+                      label: t('当前筛选结果（{value0} 项）', { value0: filtered.length })
+                    }
+                  ]
                 : [])
             ]}
             disabled={busy}
           />
         </label>
         <p className="footnote">
-          本次导出{scope === 'filtered' ? `当前筛选的 ${filtered?.length ?? 0} 项` : '全部记录'}。
-          UTF-8 编码，兼容 Excel 中文。账单保留原币与实际金额，并附 {currency}{' '}
-          折算金额及参考日期。完整数据恢复请使用 JSON 备份。
+          {scope === 'filtered'
+            ? t('本次导出当前筛选的 {count} 项。', { count: filtered?.length ?? 0 })
+            : t('本次导出全部记录。')}{' '}
+          {t(
+            'UTF-8 编码，兼容 Excel。账单保留原币与实际金额，并附 {currency} 折算金额及参考日期。完整数据恢复请使用 JSON 备份。',
+            { currency }
+          )}
         </p>
         {error && (
           <div role="alert" className="error-banner">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         <div className="form-actions">
           <Button onClick={() => void save(true)} disabled={busy}>
-            下载导入模板
+            {t('下载导入模板')}
           </Button>
           <Button
             type="primary"
@@ -132,7 +144,7 @@ export function CsvExportDialog({
             icon={<Download size={14} />}
             onClick={() => void save()}
           >
-            导出 CSV
+            {t('导出 CSV')}
           </Button>
         </div>
       </div>
@@ -153,6 +165,7 @@ function RowEditor({
   onClose: () => void
   onSave: (decision: CsvDecision) => void
 }) {
+  useI18n()
   const existing = options.decisions.find((d) => d.row === row.row)
   const [action, setAction] = useState<CsvDecision['action']>(existing?.action ?? 'auto'),
     [link, setLink] = useState(
@@ -205,43 +218,45 @@ function RowEditor({
   return (
     <Modal
       open
-      title={`处理第 ${row.row} 行`}
+      title={t('处理第 {value0} 行', { value0: row.row })}
       onCancel={onClose}
       footer={null}
       width={680}
       zIndex={1200}
     >
       <form className="ledger-form row-editor" onSubmit={submit}>
-        <p className="footnote">{row.message}。修改只影响本次导入预览。</p>
+        <p className="footnote">
+          {translateMessage(row.message)} {t('修改只影响本次导入预览。')}
+        </p>
         <div className="form-grid">
           <label>
-            处理方式
+            {t('处理方式')}
             <SelectField
-              label="行处理方式"
+              label={t('行处理方式')}
               value={action}
               onChange={(v) => setAction(v as CsvDecision['action'])}
               options={[
-                { value: 'auto', label: '自动检查，重复项跳过' },
-                { value: 'skip', label: '排除此行' },
-                { value: 'new', label: '明确新增一条记录' },
-                { value: 'update', label: '更新匹配的已有记录' }
+                { value: 'auto', label: t('自动检查，重复项跳过') },
+                { value: 'skip', label: t('排除此行') },
+                { value: 'new', label: t('明确新增一条记录') },
+                { value: 'update', label: t('更新匹配的已有记录') }
               ]}
             />
           </label>
           <label>
-            {options.kind === 'bills' ? '关联订阅' : '更新目标订阅'}
+            {options.kind === 'bills' ? t('关联订阅') : t('更新目标订阅')}
             <SelectField
-              label="行关联订阅"
+              label={t('行关联订阅')}
               value={link}
               onChange={setLink}
               options={[
                 {
                   value: '',
-                  label: options.kind === 'bills' ? '按 ID 或名称匹配' : '按 ID 或名称匹配'
+                  label: options.kind === 'bills' ? t('按 ID 或名称匹配') : t('按 ID 或名称匹配')
                 },
                 ...snapshot.subscriptions.map((s) => ({ value: s.id, label: s.name })),
                 ...(options.kind === 'bills'
-                  ? [{ value: 'create', label: '创建新订阅并关联' }]
+                  ? [{ value: 'create', label: t('创建新订阅并关联') }]
                   : [])
               ]}
             />
@@ -249,22 +264,22 @@ function RowEditor({
         </div>
         {link === 'create' && (
           <div className="csv-create-subscription">
-            <strong>新订阅信息</strong>
+            <strong>{t('新订阅信息')}</strong>
             <div className="form-grid">
               <label>
-                订阅名称
+                {t('订阅名称')}
                 <Input
                   name="createName"
-                  aria-label="新关联订阅名称"
+                  aria-label={t('新关联订阅名称')}
                   defaultValue={defaults?.name ?? row.values.name}
                   required
                 />
               </label>
               <label>
-                单期金额
+                {t('单期金额')}
                 <InputNumber<string>
                   name="createAmount"
-                  aria-label="新关联订阅金额"
+                  aria-label={t('新关联订阅金额')}
                   stringMode
                   controls={false}
                   changeOnBlur={false}
@@ -277,37 +292,37 @@ function RowEditor({
                 />
               </label>
               <label>
-                币种
+                {t('币种')}
                 <SelectField
-                  label="新关联订阅币种"
+                  label={t('新关联订阅币种')}
                   name="createCurrency"
                   defaultValue={defaults?.currency ?? options.defaults.currency}
                   options={currencies.map((c) => ({ value: c, label: c }))}
                 />
               </label>
               <label>
-                分类
+                {t('分类')}
                 <SelectField
-                  label="新关联订阅分类"
+                  label={t('新关联订阅分类')}
                   name="createCategory"
                   defaultValue={defaults?.category ?? options.defaults.category}
                   options={categories.map((c) => ({ value: c, label: c }))}
                 />
               </label>
               <label>
-                周期
+                {t('周期')}
                 <SelectField
-                  label="新关联订阅周期"
+                  label={t('新关联订阅周期')}
                   name="createCycle"
                   defaultValue={defaults?.cycle ?? 'month'}
                   options={[
-                    { value: 'month', label: '月' },
-                    { value: 'year', label: '年' }
+                    { value: 'month', label: t('月') },
+                    { value: 'year', label: t('年') }
                   ]}
                 />
               </label>
               <label>
-                间隔
+                {t('间隔')}
                 <InputNumber
                   name="createInterval"
                   controls={false}
@@ -318,41 +333,41 @@ function RowEditor({
                 />
               </label>
               <label className="full">
-                计费基准日
+                {t('计费基准日')}
                 <Input
                   name="createAnchor"
-                  aria-label="新关联订阅基准日"
+                  aria-label={t('新关联订阅基准日')}
                   placeholder="YYYY-MM-DD"
                   defaultValue={defaults?.anchorDate ?? localDate()}
                   required
                 />
               </label>
             </div>
-            <p className="footnote">新订阅默认关闭自动续费，导入后可在详情中设置。</p>
+            <p className="footnote">{t('新订阅默认关闭自动续费，导入后可在详情中设置。')}</p>
           </div>
         )}
         <div className="form-grid">
           {fields.map((field) => (
             <label key={field}>
-              {fieldLabels[field]}
+              {t(fieldLabels[field])}
               <Input
                 name={'correction:' + field}
-                aria-label={`修正${fieldLabels[field]}`}
+                aria-label={t('修正{value0}', { value0: t(fieldLabels[field]) })}
                 defaultValue={row.values[field] ?? ''}
-                placeholder="可留空以使用默认设置"
+                placeholder={t('可留空以使用默认设置')}
               />
             </label>
           ))}
         </div>
         {error && (
           <div role="alert" className="error-banner">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         <div className="form-actions">
-          <Button onClick={onClose}>取消</Button>
+          <Button onClick={onClose}>{t('取消')}</Button>
           <Button type="primary" htmlType="submit">
-            应用并重新检查
+            {t('应用并重新检查')}
           </Button>
         </div>
       </form>
@@ -369,6 +384,7 @@ export function CsvImportWizard({
   onClose: () => void
   onImported: () => Promise<unknown>
 }) {
+  useI18n()
   const today = localDate(),
     [step, setStep] = useState(0),
     [file, setFile] = useState<CsvFile | null>(null),
@@ -404,7 +420,7 @@ export function CsvImportWizard({
     try {
       await work()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '操作失败，请重试。')
+      setError(e instanceof Error ? e.message : t('操作失败，请重试。'))
     } finally {
       setBusy(false)
     }
@@ -455,7 +471,7 @@ export function CsvImportWizard({
   return (
     <Modal
       open
-      title="导入 CSV"
+      title={t('导入 CSV')}
       onCancel={() => !busy && onClose()}
       footer={null}
       width={960}
@@ -468,10 +484,10 @@ export function CsvImportWizard({
         size="small"
         current={step}
         items={[
-          { title: '选择文件' },
-          { title: '匹配字段' },
-          { title: '检查预览' },
-          { title: '完成' }
+          { title: t('选择文件') },
+          { title: t('匹配字段') },
+          { title: t('检查预览') },
+          { title: t('完成') }
         ]}
       />
       <div className="csv-wizard-body">
@@ -479,9 +495,9 @@ export function CsvImportWizard({
           <>
             <div className="csv-kind">
               <label>
-                导入类型
+                {t('导入类型')}
                 <SelectField
-                  label="CSV 导入类型"
+                  label={t('CSV 导入类型')}
                   value={kind}
                   onChange={(v) => {
                     const next = v as CsvKind
@@ -494,18 +510,19 @@ export function CsvImportWizard({
                   }}
                   disabled={busy}
                   options={[
-                    { value: 'subscriptions', label: '订阅清单' },
-                    { value: 'bills', label: '账单记录' }
+                    { value: 'subscriptions', label: t('订阅清单') },
+                    { value: 'bills', label: t('账单记录') }
                   ]}
                 />
               </label>
               <Button icon={<Upload size={16} />} onClick={() => void choose()} loading={busy}>
-                {file ? '重新选择文件' : '选择 CSV 文件'}
+                {file ? t('重新选择文件') : t('选择 CSV 文件')}
               </Button>
             </div>
             <p className="footnote">
-              支持 CSV / TSV、UTF-8 与 GB18030 编码，最多 10 MB / 10,000
-              行。先导入订阅清单，再导入账单；账单也可在预览中关联新订阅。
+              {t(
+                '支持 CSV / TSV、UTF-8 与 GB18030 编码，最多 10 MB / 10,000 行。先导入订阅清单，再导入账单；账单也可在预览中关联新订阅。'
+              )}
             </p>
             <div className="csv-templates">
               {(['subscriptions', 'bills'] as const).map((type) => (
@@ -526,7 +543,7 @@ export function CsvImportWizard({
                     })
                   }
                 >
-                  下载{type === 'subscriptions' ? '订阅' : '账单'}模板
+                  {type === 'subscriptions' ? t('下载订阅模板') : t('下载账单模板')}
                 </Button>
               ))}
             </div>
@@ -536,10 +553,13 @@ export function CsvImportWizard({
                   <FileSpreadsheet size={20} />
                   <strong>{file.name}</strong>
                   <span>
-                    {file.rows.length} 行 · {file.headers.length} 列
+                    {t('{rows} 行 · {columns} 列', {
+                      rows: file.rows.length,
+                      columns: file.headers.length
+                    })}
                   </span>
                   <SelectField
-                    label="CSV 文件编码"
+                    label={t('CSV 文件编码')}
                     value={file.encoding}
                     options={[
                       { value: 'utf-8', label: 'UTF-8' },
@@ -571,7 +591,7 @@ export function CsvImportWizard({
                   pagination={false}
                   scroll={{ x: 'max-content' }}
                   columns={file.headers.map((header, index) => ({
-                    title: header || `第 ${index + 1} 列`,
+                    title: header || t('第 {value0} 列', { value0: index + 1 }),
                     key: String(index),
                     render: (_, row) => (
                       <span className="csv-cell" title={row[index]}>
@@ -587,23 +607,28 @@ export function CsvImportWizard({
         {step === 1 && file && (
           <>
             <p className="footnote">
-              将表格列对应到应用字段。订阅名称、金额，以及已支付账单的应扣日期、实际金额、支付日期需要提供；空币种等字段使用下方明确设置的默认值。
+              {t(
+                '将表格列对应到应用字段。订阅名称、金额，以及已支付账单的应扣日期、实际金额、支付日期需要提供；空币种等字段使用下方明确设置的默认值。'
+              )}
             </p>
             <div className="csv-mapping-grid">
               {fields.map((field) => (
                 <label key={field}>
-                  {fieldLabels[field]}
+                  {t(fieldLabels[field])}
                   <SelectField
-                    label={`映射${fieldLabels[field]}`}
+                    label={t('映射{value0}', { value0: t(fieldLabels[field]) })}
                     value={
                       options.mapping[field] === undefined ? '' : String(options.mapping[field])
                     }
                     disabled={busy}
                     options={[
-                      { value: '', label: '不映射 / 使用默认值' },
+                      { value: '', label: t('不映射 / 使用默认值') },
                       ...file.headers.map((header, index) => ({
                         value: String(index),
-                        label: `${index + 1}. ${header || '未命名列'}`
+                        label: t('{value0}. {value1}', {
+                          value0: index + 1,
+                          value1: header || t('未命名列')
+                        })
                       }))
                     ]}
                     onChange={(v) =>
@@ -624,29 +649,29 @@ export function CsvImportWizard({
               items={[
                 {
                   key: 'defaults',
-                  label: '日期、币种与缺失字段的默认设置',
+                  label: t('日期、币种与缺失字段的默认设置'),
                   children: (
                     <div className="csv-mapping-grid">
                       <label>
-                        日期顺序
+                        {t('日期顺序')}
                         <SelectField
-                          label="CSV 日期顺序"
+                          label={t('CSV 日期顺序')}
                           value={options.dateOrder}
                           disabled={busy}
                           onChange={(v) =>
                             setOptions((p) => ({ ...p, dateOrder: v as CsvOptions['dateOrder'] }))
                           }
                           options={[
-                            { value: 'YMD', label: '年-月-日（YYYY-MM-DD）' },
-                            { value: 'DMY', label: '日/月/年（DD/MM/YYYY）' },
-                            { value: 'MDY', label: '月/日/年（MM/DD/YYYY）' }
+                            { value: 'YMD', label: t('年-月-日（YYYY-MM-DD）') },
+                            { value: 'DMY', label: t('日/月/年（DD/MM/YYYY）') },
+                            { value: 'MDY', label: t('月/日/年（MM/DD/YYYY）') }
                           ]}
                         />
                       </label>
                       <label>
-                        默认币种
+                        {t('默认币种')}
                         <SelectField
-                          label="CSV 默认币种"
+                          label={t('CSV 默认币种')}
                           value={options.defaults.currency}
                           onChange={(v) => setDefault('currency', v)}
                           disabled={busy}
@@ -654,9 +679,9 @@ export function CsvImportWizard({
                         />
                       </label>
                       <label>
-                        默认分类
+                        {t('默认分类')}
                         <SelectField
-                          label="CSV 默认分类"
+                          label={t('CSV 默认分类')}
                           value={options.defaults.category}
                           onChange={(v) => setDefault('category', v)}
                           disabled={busy}
@@ -666,22 +691,22 @@ export function CsvImportWizard({
                       {kind === 'subscriptions' ? (
                         <>
                           <label>
-                            默认周期
+                            {t('默认周期')}
                             <SelectField
-                              label="CSV 默认周期"
+                              label={t('CSV 默认周期')}
                               value={options.defaults.cycle}
                               onChange={(v) => setDefault('cycle', v)}
                               disabled={busy}
                               options={[
-                                { value: 'month', label: '月' },
-                                { value: 'year', label: '年' }
+                                { value: 'month', label: t('月') },
+                                { value: 'year', label: t('年') }
                               ]}
                             />
                           </label>
                           <label>
-                            默认周期间隔
+                            {t('默认周期间隔')}
                             <InputNumber
-                              aria-label="CSV 默认周期间隔"
+                              aria-label={t('CSV 默认周期间隔')}
                               value={options.defaults.interval}
                               controls={false}
                               min={1}
@@ -691,9 +716,9 @@ export function CsvImportWizard({
                             />
                           </label>
                           <label>
-                            默认计费基准日
+                            {t('默认计费基准日')}
                             <Input
-                              aria-label="CSV 默认计费基准日"
+                              aria-label={t('CSV 默认计费基准日')}
                               value={options.defaults.anchorDate}
                               placeholder="YYYY-MM-DD"
                               onChange={(e) => setDefault('anchorDate', e.target.value)}
@@ -701,36 +726,36 @@ export function CsvImportWizard({
                             />
                           </label>
                           <label>
-                            默认自动续费
+                            {t('默认自动续费')}
                             <SelectField
-                              label="CSV 默认自动续费"
+                              label={t('CSV 默认自动续费')}
                               value={String(options.defaults.autoRenew)}
                               onChange={(v) => setDefault('autoRenew', v === 'true')}
                               disabled={busy}
                               options={[
-                                { value: 'true', label: '开启' },
-                                { value: 'false', label: '关闭' }
+                                { value: 'true', label: t('开启') },
+                                { value: 'false', label: t('关闭') }
                               ]}
                             />
                           </label>
                           <label>
-                            默认订阅状态
+                            {t('默认订阅状态')}
                             <SelectField
-                              label="CSV 默认订阅状态"
+                              label={t('CSV 默认订阅状态')}
                               value={options.defaults.status}
                               onChange={(v) => setDefault('status', v)}
                               disabled={busy}
                               options={[
-                                { value: 'active', label: '付费订阅' },
-                                { value: 'trial', label: '免费试用' },
-                                { value: 'archived', label: '已归档' }
+                                { value: 'active', label: t('付费订阅') },
+                                { value: 'trial', label: t('免费试用') },
+                                { value: 'archived', label: t('已归档') }
                               ]}
                             />
                           </label>
                           <label>
-                            更新价格生效日
+                            {t('更新价格生效日')}
                             <Input
-                              aria-label="CSV 更新价格生效日"
+                              aria-label={t('CSV 更新价格生效日')}
                               value={options.priceEffectiveOn}
                               placeholder="YYYY-MM-DD"
                               onChange={(e) =>
@@ -742,17 +767,17 @@ export function CsvImportWizard({
                         </>
                       ) : (
                         <label>
-                          缺少历史折算时
+                          {t('缺少历史折算时')}
                           <SelectField
-                            label="CSV 折算方式"
+                            label={t('CSV 折算方式')}
                             value={options.conversion}
                             onChange={(v) =>
                               setOptions((p) => ({ ...p, conversion: v as 'none' | 'current' }))
                             }
                             disabled={busy}
                             options={[
-                              { value: 'none', label: '暂不折算，保留原币' },
-                              { value: 'current', label: '使用导入时参考汇率' }
+                              { value: 'none', label: t('暂不折算，保留原币') },
+                              { value: 'current', label: t('使用导入时参考汇率') }
                             ]}
                           />
                         </label>
@@ -768,30 +793,34 @@ export function CsvImportWizard({
           <>
             <div className="csv-preview-counts">
               <span>
-                新增<strong>{preview.added}</strong>
+                {t('新增')}
+                <strong>{preview.added}</strong>
               </span>
               <span>
-                更新<strong>{preview.updated}</strong>
+                {t('更新')}
+                <strong>{preview.updated}</strong>
               </span>
               <span>
-                跳过<strong>{preview.skipped}</strong>
+                {t('已跳过')}
+                <strong>{preview.skipped}</strong>
               </span>
               <span className={preview.errors ? 'csv-error' : ''}>
-                待处理<strong>{preview.errors}</strong>
+                {t('待处理')}
+                <strong>{preview.errors}</strong>
               </span>
             </div>
             <div className="csv-preview-tools">
               <Button disabled={busy} onClick={() => void check()}>
-                重新检查
+                {t('重新检查')}
               </Button>
               <SelectField
-                label="预览行筛选"
+                label={t('预览行筛选')}
                 value={filter}
                 onChange={setFilter}
                 options={[
-                  { value: 'all', label: '全部行' },
-                  { value: 'error', label: '需要处理' },
-                  { value: 'duplicate', label: '重复项' }
+                  { value: 'all', label: t('全部行') },
+                  { value: 'error', label: t('需要处理') },
+                  { value: 'duplicate', label: t('重复项') }
                 ]}
               />
               {preview.errors > 0 && (
@@ -812,10 +841,10 @@ export function CsvImportWizard({
                     void check(next)
                   }}
                 >
-                  明确排除全部错误行
+                  {t('明确排除全部错误行')}
                 </Button>
               )}
-              <p className="small muted">重复项默认跳过；新增或覆盖均可逐行确认。</p>
+              <p className="small muted">{t('重复项默认跳过；新增或覆盖均可逐行确认。')}</p>
             </div>
             <Table<CsvPreviewRow>
               rowKey="row"
@@ -824,22 +853,31 @@ export function CsvImportWizard({
               pagination={{ pageSize: 10, showSizeChanger: false }}
               scroll={{ x: 780 }}
               columns={[
-                { title: '行', dataIndex: 'row', width: 50 },
+                { title: t('行'), dataIndex: 'row', width: 50 },
                 {
-                  title: '处理',
+                  title: t('处理'),
                   dataIndex: 'status',
                   width: 120,
                   render: (s) => (
                     <span className={`csv-row-state ${s}`}>
-                      {rowLabels[s as keyof typeof rowLabels]}
+                      {t(rowLabels[s as keyof typeof rowLabels])}
                     </span>
                   )
                 },
-                { title: '订阅', dataIndex: 'name', width: 130 },
-                { title: '记录', dataIndex: 'summary', width: 170 },
-                { title: '说明', dataIndex: 'message' },
+                { title: t('订阅'), dataIndex: 'name', width: 130 },
                 {
-                  title: '操作',
+                  title: t('记录'),
+                  dataIndex: 'summary',
+                  width: 170,
+                  render: (value: string) => translateMessage(value)
+                },
+                {
+                  title: t('说明'),
+                  dataIndex: 'message',
+                  render: (value: string) => translateMessage(value)
+                },
+                {
+                  title: t('操作'),
                   width: 120,
                   render: (_, row) => (
                     <div className="record-actions">
@@ -849,7 +887,7 @@ export function CsvImportWizard({
                         disabled={busy}
                         onClick={() => setEditing(row)}
                       >
-                        处理
+                        {t('处理')}
                       </Button>
                       <Button
                         type="text"
@@ -864,7 +902,7 @@ export function CsvImportWizard({
                           })
                         }
                       >
-                        {row.status === 'skipped' ? '恢复' : '排除'}
+                        {row.status === 'skipped' ? t('恢复') : t('排除')}
                       </Button>
                     </div>
                   )
@@ -872,28 +910,36 @@ export function CsvImportWizard({
               ]}
             />
             <p className="footnote">
-              确认后先创建导入前备份，再一次性写入全部保留行；有错误或账本发生变化时停止导入。
-              {kind === 'bills' && '“导入时参考汇率”不会被当成历史日汇率。'}
+              {t(
+                '确认后先创建导入前备份，再一次性写入全部保留行；有错误或账本发生变化时停止导入。'
+              )}
+              {kind === 'bills' && t('“导入时参考汇率”不会被当成历史日汇率。')}
             </p>
           </>
         )}
         {step === 3 && batch && (
           <div className="csv-success">
             <FileSpreadsheet size={32} />
-            <h2>导入完成</h2>
+            <h2>{t('导入完成')}</h2>
             <p>{batch.source}</p>
             <strong>
-              新增 {batch.added} · 更新 {batch.updated} · 跳过 {batch.skipped}
+              {t('新增 {added} · 更新 {updated} · 跳过 {skipped}', {
+                added: batch.added,
+                updated: batch.updated,
+                skipped: batch.skipped
+              })}
             </strong>
             <p className="footnote">
-              已保存导入前备份。如需撤销本次导入，可在设置的备份历史中选择对应快照，并使用“完整恢复”。恢复前还会保存当前账本。
+              {t(
+                '已保存导入前备份。如需撤销本次导入，可在设置的备份历史中选择对应快照，并使用“完整恢复”。恢复前还会保存当前账本。'
+              )}
             </p>
           </div>
         )}
       </div>
       {error && (
         <div role="alert" className="error-banner">
-          {error}
+          {translateMessage(error)}
         </div>
       )}
       <div className="csv-wizard-footer">
@@ -905,45 +951,45 @@ export function CsvImportWizard({
               setError('')
             }}
           >
-            上一步
+            {t('上一步')}
           </Button>
         )}
         <span />
         {step === 0 && (
           <Button
-            aria-label="下一步：匹配字段"
+            aria-label={t('下一步：匹配字段')}
             type="primary"
             disabled={!file}
             loading={busy}
             onClick={() => setStep(1)}
           >
-            下一步：匹配字段
+            {t('下一步：匹配字段')}
           </Button>
         )}
         {step === 1 && (
           <Button
-            aria-label="检查并预览"
+            aria-label={t('检查并预览')}
             type="primary"
             loading={busy}
             onClick={() => void check()}
           >
-            检查并预览
+            {t('检查并预览')}
           </Button>
         )}
         {step === 2 && (
           <Button
-            aria-label="确认导入"
+            aria-label={t('确认导入')}
             type="primary"
             loading={busy}
             disabled={!preview || preview.errors > 0 || preview.added + preview.updated === 0}
             onClick={() => void commit()}
           >
-            确认导入
+            {t('确认导入')}
           </Button>
         )}
         {step === 3 && (
           <Button type="primary" onClick={onClose}>
-            完成
+            {t('完成')}
           </Button>
         )}
       </div>

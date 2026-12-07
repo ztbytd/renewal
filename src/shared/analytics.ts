@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import type { BillRecord, Price } from './ledger-model'
 import type { Budget } from './analytics-model'
 import type { Currency, Subscription } from './model'
@@ -131,8 +132,15 @@ export function budgetReminderCandidates(budget: Budget | undefined, records: Bi
       {
         key: `${budget.month}:${budget.updatedAt}:${scope.label}:${threshold}`,
         keys: reached.map((t) => `${budget.month}:${budget.updatedAt}:${scope.label}:${t}`),
-        title: threshold === 100 ? '预算已用尽' : '预算使用提醒',
-        body: `${budget.month} ${scope.label}${Number.isFinite(scope.ratio) ? `已使用 ${Math.round(scope.ratio * 100)}%` : '已有支出，超出零额度'}，预算币种 ${budget.currency}。`
+        title: t(threshold === 100 ? '预算已用尽' : '预算使用提醒'),
+        body: t('{month} {scope}{usage}，预算币种 {currency}。', {
+          month: budget.month,
+          scope: t(scope.label),
+          usage: Number.isFinite(scope.ratio)
+            ? t('已使用 {percent}%', { percent: Math.round(scope.ratio * 100) })
+            : t('已有支出，超出零额度'),
+          currency: budget.currency
+        })
       }
     ]
   })

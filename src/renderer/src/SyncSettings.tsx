@@ -1,3 +1,5 @@
+import { t, localeTag, translateMessage } from '../../shared/i18n'
+import { useI18n } from './i18n'
 import { useEffect, useState } from 'react'
 import {
   Button,
@@ -77,22 +79,55 @@ const values: Record<string, string> = {
   sometimes: '偶尔使用',
   rarely: '很少使用'
 }
-function readable(value: unknown): string {
-  if (value === null || value === undefined) return '无'
-  if (typeof value === 'boolean') return value ? '是' : '否'
+function readable(value: unknown, field?: string): string {
+  if (value === null || value === undefined) return t('无')
+  if (typeof value === 'boolean') return value ? t('是') : t('否')
   if (typeof value === 'object')
     return (
       Object.entries(value)
         .filter(([k]) => fieldNames[k])
         .map(
           ([k, v]) =>
-            `${fieldNames[k]}：${k === 'amountMinor' ? (Number(v) / 100).toFixed(2) : readable(v)}`
+            `${t(fieldNames[k])}: ${k === 'amountMinor' ? (Number(v) / 100).toFixed(2) : readable(v, k)}`
         )
-        .join('；') || '其他记录'
+        .join('；') || t('其他记录')
     )
-  return values[String(value)] ?? String(value)
+  if (field === 'category') return t(String(value))
+  return field &&
+    ['status', 'cycle', 'cancellation', 'decision', 'frequency'].includes(field) &&
+    values[String(value)]
+    ? t(values[String(value)])
+    : String(value)
+}
+const conflictKinds: Record<string, string> = {
+  subscriptions: '订阅信息',
+  prices: '价格安排',
+  bills: '账单',
+  tracking: '账单跟踪',
+  budgets: '预算',
+  decisions: '续费决策',
+  usage: '使用记录',
+  importBatches: '导入记录',
+  changes: '操作历史'
+}
+function conflictHeading(conflict: SyncConflict): string {
+  const group = conflict.key.split(':')[0]
+  const record = (conflict.local ?? conflict.remote) as Record<string, unknown> | null
+  const divider = conflict.label.lastIndexOf(' · ')
+  // The prefix contains the user's subscription name; only generated labels are translated.
+  const owner =
+    group === 'subscriptions' || typeof record?.subscriptionId === 'string'
+      ? divider >= 0
+        ? conflict.label.slice(0, divider)
+        : conflict.label
+      : group === 'budgets'
+        ? t('预算 {month}', { month: conflict.key.slice(8) })
+        : t('账本记录')
+  const kind = conflictKinds[group]
+  return `${owner} · ${kind ? t(kind) : t('变更')}`
 }
 export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> }) {
+  useI18n()
   const [state, setState] = useState<SyncStatus | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -102,7 +137,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
       url: '',
       username: '',
       password: '',
-      deviceName: '我的电脑'
+      deviceName: t('我的电脑')
     }),
     [passphrase, setPassphrase] = useState(''),
     [repeat, setRepeat] = useState(''),
@@ -146,7 +181,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
     try {
       await work()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '同步失败，请重试。')
+      setError(e instanceof Error ? e.message : t('同步失败，请重试。'))
     } finally {
       setBusy(false)
     }
@@ -177,47 +212,48 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
         <div className="panel-head">
           <div className="panel-title">
             <Cloud size={18} />
-            <h2>同步账本</h2>
-            <HelpTip label="同步账本">
-              使用自选 WebDAV
-              目录，上传前在本机加密。服务仍可看到文件大小和访问时间。离线可编辑，锁定期间暂停同步。
+            <h2>{t('同步账本')}</h2>
+            <HelpTip label={t('同步账本')}>
+              {t(
+                '使用自选 WebDAV 目录，上传前在本机加密。服务仍可看到文件大小和访问时间。离线可编辑，锁定期间暂停同步。'
+              )}
             </HelpTip>
           </div>
           <Tag color={state?.phase === 'error' ? 'red' : state?.connected ? 'green' : 'default'}>
-            {phases[state?.phase ?? 'off']}
+            {t(phases[state?.phase ?? 'off'])}
           </Tag>
         </div>
         {error && (
           <div className="error-banner" role="alert">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         {state?.error && (
           <div role="alert" className="error-banner">
-            {state.error}
+            {translateMessage(state.error)}
           </div>
         )}
-        {notice && <p role="status">{notice}</p>}
+        {notice && <p role="status">{translateMessage(notice)}</p>}
         <p className="footnote">
-          在多台 Windows 电脑上使用同一账本。需要支持安全条件写入的 HTTPS WebDAV 目录。
+          {t('在多台 Windows 电脑上使用同一账本。需要支持安全条件写入的 HTTPS WebDAV 目录。')}
         </p>
         {state?.connected ? (
           <>
             <dl className="facts">
               <div>
-                <dt>最近成功同步</dt>
+                <dt>{t('最近成功同步')}</dt>
                 <dd>
                   {state.lastSuccess
-                    ? new Date(state.lastSuccess).toLocaleString('zh-CN')
-                    : '尚未成功'}
+                    ? new Date(state.lastSuccess).toLocaleString(localeTag())
+                    : t('尚未成功')}
                 </dd>
               </div>
               <div>
-                <dt>待上传变更</dt>
+                <dt>{t('待上传变更')}</dt>
                 <dd>{state.pending}</dd>
               </div>
               <div>
-                <dt>待处理冲突</dt>
+                <dt>{t('待处理冲突')}</dt>
                 <dd>{state.conflicts.length}</dd>
               </div>
             </dl>
@@ -232,7 +268,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                   })
                 }
               >
-                立即同步
+                {t('立即同步')}
               </Button>
               <Button
                 disabled={remoteBusy}
@@ -240,17 +276,17 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                   void run(() => action({ action: 'pause', paused: state.phase !== 'paused' }))
                 }
               >
-                {state.phase === 'paused' ? '恢复同步' : '暂停同步'}
+                {state.phase === 'paused' ? t('恢复同步') : t('暂停同步')}
               </Button>
               <Button disabled={!state.conflicts.length} onClick={() => setConflictsOpen(true)}>
-                处理冲突
+                {t('处理冲突')}
               </Button>
               <Popconfirm
-                title="断开本机同步？"
-                description="本地账本和远端数据都会保留。"
+                title={t('断开本机同步？')}
+                description={t('本地账本和远端数据都会保留。')}
                 onConfirm={() => run(() => action({ action: 'disconnect' }))}
               >
-                <Button disabled={remoteBusy}>断开连接</Button>
+                <Button disabled={remoteBusy}>{t('断开连接')}</Button>
               </Popconfirm>
             </div>
           </>
@@ -263,7 +299,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
               setError('')
             }}
           >
-            连接 WebDAV
+            {t('连接 WebDAV')}
           </Button>
         )}
       </section>
@@ -271,26 +307,27 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
         <>
           <section className="panel">
             <div className="panel-head">
-              <h2>已接入设备</h2>
-              <HelpTip label="已接入设备">
-                显示最近提交同步的设备。设备丢失时更换同步密钥，并在服务端更换可能泄漏的 WebDAV
-                凭据；无法收回设备已下载的历史数据。
+              <h2>{t('已接入设备')}</h2>
+              <HelpTip label={t('已接入设备')}>
+                {t(
+                  '显示最近提交同步的设备。设备丢失时更换同步密钥，并在服务端更换可能泄漏的 WebDAV 凭据；无法收回设备已下载的历史数据。'
+                )}
               </HelpTip>
             </div>
             {state.devices.map((d) => (
               <div key={d.id} className="device-item">
                 <Monitor size={18} />
                 <strong>{d.name}</strong>
-                <small>{new Date(d.seenAt).toLocaleString('zh-CN')}</small>
+                <small>{new Date(d.seenAt).toLocaleString(localeTag())}</small>
               </div>
             ))}
           </section>
           <section className="panel">
             <div className="panel-head">
-              <h2>同步保护与恢复</h2>
+              <h2>{t('同步保护与恢复')}</h2>
             </div>
             <p className="footnote">
-              同步口令与本地解锁密码独立。重建同步空间后，其他可信设备需重新接入。
+              {t('同步口令与本地解锁密码独立。重建同步空间后，其他可信设备需重新接入。')}
             </p>
             <div className="backup-actions">
               <Button
@@ -302,7 +339,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                   setRecovery('')
                 }}
               >
-                修改同步口令与恢复密钥
+                {t('修改同步口令与恢复密钥')}
               </Button>
               <Button
                 disabled={remoteBusy}
@@ -313,14 +350,14 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                   setRecovery('')
                 }}
               >
-                重建同步空间
+                {t('重建同步空间')}
               </Button>
             </div>
           </section>
         </>
       )}
       <Modal
-        title="连接加密同步"
+        title={t('连接加密同步')}
         open={open}
         onCancel={() => {
           if (!busy) clear()
@@ -331,35 +368,40 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
       >
         {error && (
           <div role="alert" className="error-banner">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         {state?.preview ? (
           <>
             <p>
-              {state.preview.remote ? '找到远端账本' : '将创建新的同步账本'}：本机{' '}
-              {state.preview.localSubscriptions} 项订阅，远端 {state.preview.remoteSubscriptions}{' '}
-              项订阅。
-              {state.preview.conflicts ? `可能有 ${state.preview.conflicts} 项修改需要确认。` : ''}
+              {state.preview.remote ? t('找到远端账本') : t('将创建新的同步账本')}
+              <br />
+              {t('本机 {local} 项订阅，远端 {remote} 项订阅。', {
+                local: state.preview.localSubscriptions,
+                remote: state.preview.remoteSubscriptions
+              })}
+              {state.preview.conflicts
+                ? t('可能有 {value0} 项修改需要确认。', { value0: state.preview.conflicts })
+                : ''}
             </p>
             <SelectField
-              label="首次连接方式"
+              label={t('首次连接方式')}
               value={mode}
               onChange={(v) => setMode(v as typeof mode)}
               options={[
-                { value: 'merge', label: '合并本机和远端账本' },
+                { value: 'merge', label: t('合并本机和远端账本') },
                 ...(state.preview.remote
-                  ? [{ value: 'replace', label: '使用远端账本替换本机' }]
+                  ? [{ value: 'replace', label: t('使用远端账本替换本机') }]
                   : [])
               ]}
             />
             {mode === 'replace' && (
-              <p className="footnote">替换前创建保护备份；本机独有记录将移除。</p>
+              <p className="footnote">{t('替换前创建保护备份；本机独有记录将移除。')}</p>
             )}
             {recovery && (
               <>
-                <p>请保存同步恢复密钥，再输入最后 8 位确认。</p>
-                <Input.TextArea aria-label="同步恢复密钥" readOnly value={recovery} autoSize />
+                <p>{t('请保存同步恢复密钥，再输入最后 8 位确认。')}</p>
+                <Input.TextArea aria-label={t('同步恢复密钥')} readOnly value={recovery} autoSize />
                 <Button
                   onClick={() =>
                     void run(async () => {
@@ -371,13 +413,13 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                     })
                   }
                 >
-                  另存同步恢复密钥
+                  {t('另存同步恢复密钥')}
                 </Button>
                 <Input
-                  aria-label="同步恢复密钥最后八位"
+                  aria-label={t('同步恢复密钥最后八位')}
                   value={confirmation}
                   onChange={(e) => setConfirmation(e.target.value)}
-                  placeholder="最后 8 位"
+                  placeholder={t('最后 8 位')}
                 />
               </>
             )}
@@ -385,7 +427,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
               <Button
                 type="primary"
                 loading={busy}
-                aria-label="确认连接同步"
+                aria-label={t('确认连接同步')}
                 disabled={!!recovery && confirmation.trim().toUpperCase() !== recovery.slice(-8)}
                 onClick={() =>
                   void run(async () => {
@@ -395,58 +437,58 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                   })
                 }
               >
-                确认连接并同步
+                {t('确认连接并同步')}
               </Button>
               <Button
                 disabled={busy}
                 onClick={() => setState((s) => (s ? { ...s, preview: undefined } : s))}
               >
-                返回连接信息
+                {t('返回连接信息')}
               </Button>
             </div>
           </>
         ) : (
           <div className="secure-form">
             <label>
-              <span>WebDAV 目录地址</span>
+              <span>{t('WebDAV 目录地址')}</span>
               <Input
-                aria-label="WebDAV 目录地址"
+                aria-label={t('WebDAV 目录地址')}
                 value={connection.url}
                 placeholder="https://…/renewal/"
                 onChange={(e) => setConnection((c) => ({ ...c, url: e.target.value }))}
               />
             </label>
             <label>
-              <span>用户名</span>
+              <span>{t('用户名')}</span>
               <Input
-                aria-label="WebDAV 用户名"
+                aria-label={t('WebDAV 用户名')}
                 value={connection.username}
                 autoComplete="off"
                 onChange={(e) => setConnection((c) => ({ ...c, username: e.target.value }))}
               />
             </label>
             <label>
-              <span>WebDAV 密码或应用凭据</span>
+              <span>{t('WebDAV 密码或应用凭据')}</span>
               <Input.Password
-                aria-label="WebDAV 密码"
+                aria-label={t('WebDAV 密码')}
                 value={connection.password}
                 autoComplete="off"
                 onChange={(e) => setConnection((c) => ({ ...c, password: e.target.value }))}
               />
             </label>
             <label>
-              <span>本机设备名称</span>
+              <span>{t('本机设备名称')}</span>
               <Input
-                aria-label="本机设备名称"
+                aria-label={t('本机设备名称')}
                 value={connection.deviceName}
                 maxLength={60}
                 onChange={(e) => setConnection((c) => ({ ...c, deviceName: e.target.value }))}
               />
             </label>
             <label>
-              <span>同步口令或恢复密钥</span>
+              <span>{t('同步口令或恢复密钥')}</span>
               <Input.Password
-                aria-label="同步口令"
+                aria-label={t('同步口令')}
                 value={passphrase}
                 autoComplete="off"
                 maxLength={256}
@@ -454,7 +496,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
               />
             </label>
             <p className="footnote">
-              新建时设置至少 12 个字符的口令；加入时输入原账本的同步口令或恢复密钥。
+              {t('新建时设置至少 12 个字符的口令；加入时输入原账本的同步口令或恢复密钥。')}
             </p>
             <div className="backup-actions">
               <Button
@@ -462,16 +504,16 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                 onClick={() =>
                   void run(async () => {
                     await action({ action: 'test', connection })
-                    setNotice('连接检查通过，支持安全同步。')
+                    setNotice(t('连接检查通过，支持安全同步。'))
                   })
                 }
               >
-                测试连接
+                {t('测试连接')}
               </Button>
               <Button
                 type="primary"
                 loading={busy}
-                aria-label="预览同步连接"
+                aria-label={t('预览同步连接')}
                 onClick={() =>
                   void run(async () => {
                     setConfirmation('')
@@ -479,15 +521,15 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                   })
                 }
               >
-                下一步：预览账本
+                {t('下一步：预览账本')}
               </Button>
             </div>
-            {notice && <p role="status">{notice}</p>}
+            {notice && <p role="status">{translateMessage(notice)}</p>}
           </div>
         )}
       </Modal>
       <Modal
-        title={rotation === 'rotate' ? '重建同步空间' : '修改同步保护'}
+        title={rotation === 'rotate' ? t('重建同步空间') : t('修改同步保护')}
         open={!!rotation}
         onCancel={() => {
           if (!busy) {
@@ -502,13 +544,13 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
       >
         {error && (
           <div role="alert" className="error-banner">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         {recovery ? (
           <>
-            <p>请保存新的恢复密钥。</p>
-            <Input.TextArea aria-label="新同步恢复密钥" value={recovery} readOnly autoSize />
+            <p>{t('请保存新的恢复密钥。')}</p>
+            <Input.TextArea aria-label={t('新同步恢复密钥')} value={recovery} readOnly autoSize />
             <div className="backup-actions">
               <Button
                 onClick={() =>
@@ -521,7 +563,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                   })
                 }
               >
-                另存恢复密钥
+                {t('另存恢复密钥')}
               </Button>
               <Button
                 type="primary"
@@ -532,7 +574,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                   setRotation(null)
                 }}
               >
-                已保存
+                {t('已保存')}
               </Button>
             </div>
           </>
@@ -540,19 +582,19 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
           <div className="secure-form">
             <p>
               {rotation === 'rotate'
-                ? '重建后其他设备会停止同步，需要重新加入。请先同步本机的最新修改。'
-                : '修改口令后，已接入设备仍可使用保存的同步密钥；新设备需使用新口令。'}
+                ? t('重建后其他设备会停止同步，需要重新加入。请先同步本机的最新修改。')
+                : t('修改口令后，已接入设备仍可使用保存的同步密钥；新设备需使用新口令。')}
             </p>
             <Input.Password
-              aria-label="新同步口令"
-              placeholder="新同步口令"
+              aria-label={t('新同步口令')}
+              placeholder={t('新同步口令')}
               value={passphrase}
               onChange={(e) => setPassphrase(e.target.value)}
               autoComplete="new-password"
             />
             <Input.Password
-              aria-label="再次输入同步口令"
-              placeholder="再次输入"
+              aria-label={t('再次输入同步口令')}
+              placeholder={t('再次输入')}
               value={repeat}
               onChange={(e) => setRepeat(e.target.value)}
               autoComplete="new-password"
@@ -563,46 +605,46 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
               onClick={() =>
                 void run(async () => {
                   if (passphrase.length < 12 || passphrase !== repeat)
-                    throw new Error('至少 12 个字符，两次口令须一致。')
+                    throw new Error(t('至少 12 个字符，两次口令须一致。'))
                   await action({ action: rotation!, passphrase })
                 })
               }
             >
-              确认修改
+              {t('确认修改')}
             </Button>
           </div>
         )}
       </Modal>
       <Drawer
-        title="处理同步冲突"
+        title={t('处理同步冲突')}
         open={conflictsOpen}
         onClose={() => setConflictsOpen(false)}
         size={680}
-        closable={{ 'aria-label': '关闭同步冲突' }}
+        closable={{ 'aria-label': t('关闭同步冲突') }}
       >
         {error && (
           <div className="error-banner" role="alert">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         {!state?.conflicts.length ? (
-          <p>冲突已处理，可以继续同步。</p>
+          <p>{t('冲突已处理，可以继续同步。')}</p>
         ) : (
           state.conflicts.map((c) => (
             <section className="conflict-item" key={c.id}>
-              <h3>{c.label}</h3>
+              <h3>{conflictHeading(c)}</h3>
               {c.key.startsWith('subscriptions:') && (
                 <p className="footnote">
-                  按整项订阅处理，包含相关价格、取消进度和账单修改。选择前请核对两边的内容。
+                  {t('按整项订阅处理，包含相关价格、取消进度和账单修改。选择前请核对两边的内容。')}
                 </p>
               )}
               <div className="conflict-columns">
                 <div>
-                  <strong>本机修改</strong>
+                  <strong>{t('本机修改')}</strong>
                   <p>{readable(c.local)}</p>
                 </div>
                 <div>
-                  <strong>其他设备修改</strong>
+                  <strong>{t('其他设备修改')}</strong>
                   <p>{readable(c.remote)}</p>
                 </div>
               </div>
@@ -616,7 +658,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                     })
                   }
                 >
-                  保留本机
+                  {t('保留本机')}
                 </Button>
                 <Button
                   disabled={busy}
@@ -627,11 +669,11 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                     })
                   }
                 >
-                  采用其他设备
+                  {t('采用其他设备')}
                 </Button>
                 {!!(c.local || c.remote) && (
                   <Button disabled={busy} onClick={() => edit(c)}>
-                    手动调整
+                    {t('手动调整')}
                   </Button>
                 )}
               </div>
@@ -640,7 +682,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
         )}
       </Drawer>
       <Modal
-        title="调整冲突记录"
+        title={t('调整冲突记录')}
         open={!!editing}
         onCancel={() => setEditing(null)}
         onOk={() =>
@@ -656,13 +698,13 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
             setEditing(null)
           })
         }
-        okText="保存调整"
+        okText={t('保存调整')}
         confirmLoading={busy}
         destroyOnHidden
       >
         {error && (
           <div role="alert" className="error-banner">
-            {error}
+            {translateMessage(error)}
           </div>
         )}
         <div className="secure-form">
@@ -671,7 +713,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
               .filter(([k]) => fieldNames[k])
               .map(([k, v]) => (
                 <label key={k}>
-                  <span>{fieldNames[k]}</span>
+                  <span>{t(fieldNames[k])}</span>
                   {typeof v === 'boolean' ? (
                     <Switch checked={v} onChange={(v) => setManual((d) => ({ ...d, [k]: v }))} />
                   ) : typeof v === 'number' ? (
@@ -689,9 +731,9 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                   ) : k === 'payment' && v && typeof v === 'object' ? (
                     <div className="secure-form">
                       <label>
-                        <span>实际支付金额</span>
+                        <span>{t('实际支付金额')}</span>
                         <InputNumber
-                          aria-label="冲突实际支付金额"
+                          aria-label={t('冲突实际支付金额')}
                           controls={false}
                           precision={2}
                           min={0}
@@ -708,9 +750,9 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                         />
                       </label>
                       <label>
-                        <span>支付币种</span>
+                        <span>{t('支付币种')}</span>
                         <SelectField
-                          label="冲突支付币种"
+                          label={t('冲突支付币种')}
                           value={String((v as Record<string, unknown>).currency)}
                           options={['CNY', 'USD', 'EUR', 'HKD'].map((value) => ({
                             value,
@@ -725,9 +767,9 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                         />
                       </label>
                       <label>
-                        <span>支付日期</span>
+                        <span>{t('支付日期')}</span>
                         <DatePicker
-                          aria-label="冲突支付日期"
+                          aria-label={t('冲突支付日期')}
                           previewValue={false}
                           value={dayjs(String((v as Record<string, unknown>).paidOn))}
                           onChange={(date) =>
@@ -753,7 +795,7 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                       'currency'
                     ].includes(k) ? (
                     <SelectField
-                      label={fieldNames[k]}
+                      label={t(fieldNames[k])}
                       value={String(v)}
                       options={(k === 'status'
                         ? editing?.key.startsWith('bills:')
@@ -768,7 +810,10 @@ export function SyncSettings({ onReload }: { onReload: () => Promise<unknown> })
                               : k === 'frequency'
                                 ? ['unknown', 'often', 'sometimes', 'rarely']
                                 : ['CNY', 'USD', 'EUR', 'HKD']
-                      ).map((value) => ({ value, label: values[value] ?? value }))}
+                      ).map((value) => ({
+                        value,
+                        label: values[value] ? t(values[value]) : value
+                      }))}
                       onChange={(v) => setManual((d) => ({ ...d, [k]: v }))}
                     />
                   ) : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? (

@@ -1,3 +1,6 @@
+import { beforeEach } from 'vitest'
+import { setLocale } from '../src/shared/i18n'
+beforeEach(() => setLocale('zh-CN'))
 import { afterEach, describe, expect, it } from 'vitest'
 import { SubscriptionRepository } from '../src/main/database'
 import { decisionInputSchema } from '../src/shared/decision-model'

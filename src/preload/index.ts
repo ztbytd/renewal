@@ -3,6 +3,14 @@ import { channels } from '../shared/channels'
 import type { DesktopApi } from '../shared/model'
 
 const api: DesktopApi = {
+  language: () => ipcRenderer.invoke(channels.language),
+  setLanguage: (locale) => ipcRenderer.invoke(channels.setLanguage, locale),
+  onLanguageChanged: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, locale: import('../shared/i18n').Locale) =>
+      listener(locale)
+    ipcRenderer.on(channels.languageChanged, handler)
+    return () => ipcRenderer.removeListener(channels.languageChanged, handler)
+  },
   openLicenses: () => ipcRenderer.invoke(channels.openLicenses),
   decisionSave: (input) => ipcRenderer.invoke(channels.decisionSave, input),
   usageRecord: (id, day, remove) => ipcRenderer.invoke(channels.usageRecord, id, day, remove),
