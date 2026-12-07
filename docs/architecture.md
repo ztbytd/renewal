@@ -1,6 +1,6 @@
 # Renewal：桌面应用架构与开发方案
 
-状态：v0.8 已实现。目标平台：Windows 10/11 x64。产品名：Renewal；公开项目名：renewal。现有数据路径、备份格式、同步与更新协议等兼容标识继续使用 `xuding` / `XUDING_*`，GitHub 仓库仍为 `ztbytd/xuding`。
+状态：v0.8 已实现。目标平台：Windows 10/11 x64。产品名：Renewal；公开项目名：renewal。为兼容已有版本，数据路径、备份格式、安装身份及同步与更新协议保留 `xuding`，环境变量仍使用 `XUDING_*`。
 
 ## 1. 产品目标与已确认交互
 

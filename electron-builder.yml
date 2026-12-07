@@ -12,7 +12,7 @@ asarUnpack:
 publish:
   provider: github
   owner: ztbytd
-  repo: xuding
+  repo: renewal
   releaseType: draft
 extraResources:
   - from: resources/icon.png

@@ -573,7 +573,7 @@ export function SettingsPage({
                 onClick={() =>
                   void run(async () => {
                     unwrap(
-                      await window.desktop.openWebsite('https://github.com/ztbytd/xuding/releases')
+                      await window.desktop.openWebsite('https://github.com/ztbytd/renewal/releases')
                     )
                   })
                 }
@@ -604,7 +604,7 @@ export function SettingsPage({
               <Button
                 onClick={() =>
                   void run(async () => {
-                    unwrap(await window.desktop.openWebsite('https://github.com/ztbytd/xuding'))
+                    unwrap(await window.desktop.openWebsite('https://github.com/ztbytd/renewal'))
                   })
                 }
               >
@@ -623,7 +623,7 @@ export function SettingsPage({
                 onClick={() =>
                   void run(async () => {
                     unwrap(
-                      await window.desktop.openWebsite('https://github.com/ztbytd/xuding/issues')
+                      await window.desktop.openWebsite('https://github.com/ztbytd/renewal/issues')
                     )
                   })
                 }

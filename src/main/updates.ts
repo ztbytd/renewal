@@ -201,7 +201,7 @@ export class UpdateService {
       this.state.progress = 0
       const base =
         this.options.baseUrl?.(expected.version) ??
-        `https://github.com/ztbytd/xuding/releases/download/v${expected.version}/`
+        `https://github.com/ztbytd/renewal/releases/download/v${expected.version}/`
       const info = await this.options.adapter.check(base)
       if (info.version !== expected.version || info.files.length !== 1 || info.packages)
         throw new Error('更新清单校验失败，已停止下载。')

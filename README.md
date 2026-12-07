@@ -4,7 +4,7 @@
 
 **Windows 优先 · 离线可用 · SQLite 本地存储 · MIT**
 
-品牌名称已改为 Renewal。为兼容旧版本，现有数据目录、备份格式、同步与更新标识保留 `xuding` / `XUDING_*`，GitHub 地址仍为 `ztbytd/xuding`。部分历史截图可能显示旧名称。
+为兼容已有版本，数据路径、备份格式、安装身份及同步与更新协议保留 `xuding`，环境变量仍使用 `XUDING_*`。
 
 ![总览与实际支出（虚构演示数据）](docs/screenshots/overview.png)
 

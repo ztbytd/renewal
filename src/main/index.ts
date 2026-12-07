@@ -882,7 +882,7 @@ async function initializeLedger(): Promise<boolean> {
       statePath: join(app.getPath('userData'), 'update-state.json'),
       fetchManifest: async () => {
         const response = await net.fetch(
-          'https://github.com/ztbytd/xuding/releases/latest/download/xuding-update.json',
+          'https://github.com/ztbytd/renewal/releases/latest/download/xuding-update.json',
           { signal: AbortSignal.timeout(15000), cache: 'no-store' }
         )
         if (response.status === 404) return null
